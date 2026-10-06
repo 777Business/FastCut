@@ -86,6 +86,29 @@ const txtExportDir = document.getElementById('txtExportDir');
 const btnBrowseExportDir = document.getElementById('btnBrowseExportDir');
 const btnClearExportDir = document.getElementById('btnClearExportDir');
 
+// License Subsystem Elements
+const btnLicenseBadge = document.getElementById('btnLicenseBadge');
+const licenseModal = document.getElementById('licenseModal');
+const btnCloseLicense = document.getElementById('btnCloseLicense');
+const btnCloseLicenseBtn = document.getElementById('btnCloseLicenseBtn');
+const lblLicenseStatusTitle = document.getElementById('lblLicenseStatusTitle');
+const lblLicenseHwid = document.getElementById('lblLicenseHwid');
+const lblLicenseDesc = document.getElementById('lblLicenseDesc');
+const txtLicenseKey = document.getElementById('txtLicenseKey');
+const btnActivateLicense = document.getElementById('btnActivateLicense');
+const licenseFeedback = document.getElementById('licenseFeedback');
+const btnDeactivateLicense = document.getElementById('btnDeactivateLicense');
+const btnOpenLicenseFromSettings = document.getElementById('btnOpenLicenseFromSettings');
+const lblSettingsLicStatus = document.getElementById('lblSettingsLicStatus');
+
+let licenseState = {
+  is_licensed: false,
+  status: "trial",
+  email: "",
+  key_masked: "",
+  machine_id: ""
+};
+
 // Window Controls
 const btnWinMin = document.getElementById('btnWinMin');
 const btnWinMax = document.getElementById('btnWinMax');
@@ -94,6 +117,7 @@ const btnWinClose = document.getElementById('btnWinClose');
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   await fetchConfig();
+  await fetchLicenseStatus();
   checkUrlParams();
 });
 
@@ -131,6 +155,118 @@ function updateExportDirDisplay() {
       lblExportDir.textContent = "Same folder as source video (default)";
       lblExportDir.style.color = '#8b92a0';
     }
+  }
+}
+
+async function fetchLicenseStatus() {
+  try {
+    const res = await fetch('/api/license/status');
+    if (res.ok) {
+      licenseState = await res.json();
+      updateLicenseUI();
+    }
+  } catch (err) {
+    console.error("License status error:", err);
+  }
+}
+
+function updateLicenseUI() {
+  if (btnLicenseBadge) {
+    if (licenseState.is_licensed) {
+      btnLicenseBadge.textContent = "PRO ✓";
+      btnLicenseBadge.className = "btn-license-badge licensed";
+      btnLicenseBadge.title = `Licensed to ${licenseState.email || 'this PC'} (Click to manage)`;
+    } else {
+      btnLicenseBadge.textContent = "🔒 TRIAL";
+      btnLicenseBadge.className = "btn-license-badge trial";
+      btnLicenseBadge.title = "Trial Mode (60s limit) — Click to Activate";
+    }
+  }
+
+  if (lblSettingsLicStatus) {
+    lblSettingsLicStatus.textContent = licenseState.is_licensed ? `Lifetime Pro (${licenseState.email || 'Active'})` : "Trial Mode (60s limit)";
+    lblSettingsLicStatus.style.color = licenseState.is_licensed ? "var(--accent-green)" : "var(--accent-orange)";
+  }
+
+  if (lblLicenseStatusTitle) {
+    lblLicenseStatusTitle.textContent = licenseState.is_licensed ? "✓ Lifetime Pro License Active" : "🔒 Trial Mode";
+    lblLicenseStatusTitle.style.color = licenseState.is_licensed ? "var(--accent-green)" : "var(--accent-orange)";
+  }
+
+  if (lblLicenseHwid) {
+    lblLicenseHwid.textContent = `ID: ${licenseState.machine_id || '****'}`;
+  }
+
+  if (lblLicenseDesc) {
+    if (licenseState.is_licensed) {
+      lblLicenseDesc.textContent = `Activated for ${licenseState.email || 'this machine'}. Unlimited lifetime exports unlocked with zero restrictions.`;
+    } else {
+      lblLicenseDesc.textContent = "Unlicensed copy. Exports are limited to 60 seconds of clean speech. Enter a license key to unlock unlimited lifetime cutting.";
+    }
+  }
+
+  if (btnDeactivateLicense) {
+    btnDeactivateLicense.style.display = licenseState.is_licensed ? "inline-block" : "none";
+  }
+}
+
+async function activateLicenseKey() {
+  const key = txtLicenseKey.value.trim();
+  if (!key) {
+    showLicenseFeedback("Please enter a valid license key.", false);
+    return;
+  }
+
+  btnActivateLicense.disabled = true;
+  btnActivateLicense.textContent = "Validating...";
+  showLicenseFeedback("Connecting to activation server...", null);
+
+  try {
+    const res = await fetch('/api/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ license_key: key })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || data.message || "Activation failed");
+
+    licenseState = data.license || licenseState;
+    licenseState.is_licensed = true;
+    updateLicenseUI();
+    showLicenseFeedback("✓ " + data.message, true);
+    txtLicenseKey.value = "";
+    if (statusText) statusText.textContent = "✓ FastCut Pro activated successfully!";
+  } catch (err) {
+    showLicenseFeedback("⚠️ " + err.message, false);
+  } finally {
+    btnActivateLicense.disabled = false;
+    btnActivateLicense.textContent = "Activate";
+  }
+}
+
+async function deactivateLicenseKey() {
+  if (!confirm("Are you sure you want to deactivate FastCut on this machine? You can reactivate it later with your key.")) return;
+  try {
+    const res = await fetch('/api/license/deactivate', { method: 'POST' });
+    const data = await res.json();
+    await fetchLicenseStatus();
+    showLicenseFeedback(data.message || "License deactivated.", null);
+    if (statusText) statusText.textContent = "FastCut deactivated on this PC.";
+  } catch (err) {
+    showLicenseFeedback("Error: " + err.message, false);
+  }
+}
+
+function showLicenseFeedback(msg, isSuccess) {
+  if (!licenseFeedback) return;
+  licenseFeedback.style.display = "block";
+  licenseFeedback.textContent = msg;
+  if (isSuccess === true) {
+    licenseFeedback.style.color = "var(--accent-green)";
+  } else if (isSuccess === false) {
+    licenseFeedback.style.color = "var(--accent-red)";
+  } else {
+    licenseFeedback.style.color = "var(--text-muted)";
   }
 }
 
@@ -261,6 +397,30 @@ function setupEventListeners() {
   }
   if (btnCloseSettings) btnCloseSettings.addEventListener('click', () => settingsModal.style.display = 'none');
   if (btnCancelSettings) btnCancelSettings.addEventListener('click', () => settingsModal.style.display = 'none');
+
+  // License Activation Modal Listeners
+  if (btnLicenseBadge) {
+    btnLicenseBadge.addEventListener('click', () => {
+      if (licenseFeedback) licenseFeedback.style.display = 'none';
+      licenseModal.style.display = 'flex';
+    });
+  }
+  if (btnOpenLicenseFromSettings) {
+    btnOpenLicenseFromSettings.addEventListener('click', () => {
+      settingsModal.style.display = 'none';
+      if (licenseFeedback) licenseFeedback.style.display = 'none';
+      licenseModal.style.display = 'flex';
+    });
+  }
+  if (btnCloseLicense) btnCloseLicense.addEventListener('click', () => licenseModal.style.display = 'none');
+  if (btnCloseLicenseBtn) btnCloseLicenseBtn.addEventListener('click', () => licenseModal.style.display = 'none');
+  if (btnActivateLicense) btnActivateLicense.addEventListener('click', activateLicenseKey);
+  if (txtLicenseKey) {
+    txtLicenseKey.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') activateLicenseKey();
+    });
+  }
+  if (btnDeactivateLicense) btnDeactivateLicense.addEventListener('click', deactivateLicenseKey);
 
   if (btnBrowseExportDir) {
     btnBrowseExportDir.addEventListener('click', async () => {
@@ -770,5 +930,21 @@ function onExportComplete(result) {
     successDetails.innerHTML += `<br>🎞️ <strong>Adobe Premiere Pro Sliced Timeline (.xml) ready!</strong>`;
   } else if (btnLaunchPremiere) {
     btnLaunchPremiere.style.display = 'none';
+  }
+
+  if (result.is_trial_export) {
+    successDetails.innerHTML += `<div style="margin-top: 10px; padding: 8px 12px; background: rgba(255, 122, 0, 0.12); border: 1px solid rgba(255, 122, 0, 0.35); border-radius: 6px; font-size: 11px; color: #ff9d3b; line-height: 1.4;">
+      ⚠️ <strong>Trial Export:</strong> Output was capped to the first ${result.trial_limit_sec}s of clean speech. 
+      <a href="#" id="linkUnlockTrial" style="color: #fff; text-decoration: underline; font-weight: 700; margin-left: 6px;">Unlock Lifetime Pro ($19)</a>
+    </div>`;
+    setTimeout(() => {
+      const linkUnlock = document.getElementById('linkUnlockTrial');
+      if (linkUnlock) {
+        linkUnlock.addEventListener('click', (e) => {
+          e.preventDefault();
+          licenseModal.style.display = 'flex';
+        });
+      }
+    }, 50);
   }
 }

@@ -23,7 +23,7 @@
         </svg>
       </div>
       <span class="app-title">FastCut</span>
-      <span class="app-badge">Open Source</span>
+      <button class="btn-license-badge trial" id="btnLicenseBadge" title="Click to view license status or activate">🔒 TRIAL</button>
       <div class="creator-tag">
         <span>Made by <strong class="creator-name">Vassity</strong></span>
       </div>
@@ -214,14 +214,52 @@
           <small style="color: #5c6270; font-size: 11px; margin-top: 4px; display: block;">Where cut files will be saved. If left empty, files are saved in a "cuts" folder next to each input media file.</small>
         </div>
 
-        <div style="margin-bottom: 20px; padding: 12px; background: rgba(255, 122, 0, 0.05); border: 1px solid rgba(255, 122, 0, 0.2); border-radius: 8px; font-size: 12px; color: #b8c0d0; line-height: 1.5;">
-          ⚡ <strong>FastCut</strong> is free and open-source, created by <strong>Vassity</strong>.<br>
-          Support ongoing updates and features: <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" style="color: #ff9100; text-decoration: underline; font-weight: 600;">buymeacoffee.com/vassity</a>
+        <div style="margin-bottom: 20px; padding: 12px; background: rgba(255, 122, 0, 0.05); border: 1px solid rgba(255, 122, 0, 0.2); border-radius: 8px; font-size: 12px; color: #b8c0d0; line-height: 1.5; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            ⚡ <strong>FastCut License:</strong> <span id="lblSettingsLicStatus">Trial Mode</span>
+          </div>
+          <button class="btn-secondary" id="btnOpenLicenseFromSettings" style="padding: 4px 10px; font-size: 11px;">Manage License</button>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
           <button class="btn-secondary" id="btnCancelSettings">Close</button>
           <button class="btn-primary" id="btnSaveSettings">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- License Activation Modal -->
+  <div class="modal-overlay" id="licenseModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>FastCut License Manager</h3>
+        <button class="modal-close" id="btnCloseLicense">×</button>
+      </div>
+      <div class="modal-body" style="padding: 18px 20px;">
+        <div id="licenseStatusBox" style="margin-bottom: 16px; padding: 12px 14px; border-radius: 8px; background: rgba(255, 122, 0, 0.08); border: 1px solid rgba(255, 122, 0, 0.25);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <strong id="lblLicenseStatusTitle" style="color: var(--accent-orange); font-size: 13px;">🔒 Trial Mode</strong>
+            <span id="lblLicenseHwid" style="font-family: monospace; font-size: 10px; color: #8b92a0;">ID: ****</span>
+          </div>
+          <p id="lblLicenseDesc" style="font-size: 11px; color: #a0a6b6; line-height: 1.4;">Unlicensed copy. Exports are limited to 60 seconds of clean speech. Enter a license key to unlock unlimited lifetime cutting.</p>
+        </div>
+
+        <div class="settings-group" style="margin-bottom: 16px;">
+          <label style="font-size: 11px; font-weight: 600; color: #8b92a0; display: block; margin-bottom: 6px;">ENTER LICENSE KEY</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="txtLicenseKey" placeholder="Paste your FastCut license key here" style="flex: 1; background: #12141a; border: 1px solid #2a2e3d; color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: monospace;">
+            <button class="btn-primary" id="btnActivateLicense" style="padding: 8px 16px; font-size: 12px;">Activate</button>
+          </div>
+          <div id="licenseFeedback" style="display: none; font-size: 11px; margin-top: 6px;"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #202430; padding-top: 14px; margin-top: 10px;">
+          <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-secondary" id="btnBuyLicenseLink" style="padding: 6px 12px; font-size: 11px; text-decoration: none;">Get License ($19) →</a>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-secondary" id="btnDeactivateLicense" style="display: none; padding: 6px 12px; font-size: 11px; color: #ff5252;">Deactivate Machine</button>
+            <button class="btn-secondary" id="btnCloseLicenseBtn" style="padding: 6px 14px; font-size: 11px;">Close</button>
+          </div>
         </div>
       </div>
     </div>

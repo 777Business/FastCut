@@ -48,6 +48,7 @@ if str(BUNDLE_DIR) not in sys.path:
 # Sliced FCPXML & Premiere XML Builders
 from fcpxml_builder import build_sliced_fcpxml
 from premiere_xml_builder import build_premiere_xml
+import license_guard
 
 CONFIG_FILE = APP_DIR / "config.json"
 DEFAULT_CONFIG = {
@@ -167,6 +168,9 @@ class ConfigUpdateRequest(BaseModel):
     default_intensity: Optional[str] = None
     davinci_export_timeline: Optional[bool] = None
     premiere_export_timeline: Optional[bool] = None
+
+class LicenseActivationRequest(BaseModel):
+    license_key: str
 
 def is_audio_file(path: Path) -> bool:
     audio_extensions = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".wma", ".aiff"}
@@ -464,6 +468,35 @@ def export_cut_video_direct(
                     "duration": gap_dur
                 })
 
+    # License & Trial Mode Enforcement
+    lic_info = license_guard.get_license_status()
+    is_licensed = lic_info.get("is_licensed", False)
+    is_trial_export = False
+    trial_limit_sec = 60.0
+
+    if not is_licensed:
+        total_kept_initial = sum(k.get("duration", 0) for k in keep_ranges)
+        if total_kept_initial > trial_limit_sec:
+            accum_dur = 0.0
+            capped_ranges = []
+            for k in keep_ranges:
+                if accum_dur + k.get("duration", 0) <= trial_limit_sec:
+                    capped_ranges.append(k)
+                    accum_dur += k.get("duration", 0)
+                else:
+                    remaining = max(0.0, trial_limit_sec - accum_dur)
+                    if remaining > 0.5:
+                        capped_ranges.append({
+                            "start": k["start"],
+                            "end": k["start"] + remaining,
+                            "duration": remaining
+                        })
+                        accum_dur += remaining
+                    break
+            if capped_ranges:
+                keep_ranges = capped_ranges
+                is_trial_export = True
+
     if progress_callback: progress_callback(25, f"Assembling {len(keep_ranges)} takes via lossless engine...")
 
     is_audio = is_audio_file(video_path)
@@ -674,7 +707,10 @@ def export_cut_video_direct(
         "cutlist_json": str(out_json.resolve()),
         "clean_duration_sec": clean_dur,
         "total_duration_sec": total_dur,
-        "time_saved_pct": round(((total_dur - clean_dur) / total_dur) * 100, 1) if total_dur > 0 else 0
+        "time_saved_pct": round(((total_dur - clean_dur) / total_dur) * 100, 1) if total_dur > 0 else 0,
+        "is_trial_export": is_trial_export,
+        "is_licensed": is_licensed,
+        "trial_limit_sec": trial_limit_sec if is_trial_export else None
     }
 
 def execute_export_job(p: Path, req: ExportRequest):
@@ -922,6 +958,24 @@ def open_premiere(req: OpenPremiereRequest):
         return {"status": "success", "message": msg}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+# LICENSE API ENDPOINTS
+
+@app.get("/api/license/status")
+def get_license_status_endpoint():
+    return license_guard.get_license_status()
+
+@app.post("/api/license/activate")
+def activate_license_endpoint(req: LicenseActivationRequest):
+    success, msg, status = license_guard.activate_license(req.license_key)
+    if not success:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"status": "success", "message": msg, "license": status}
+
+@app.post("/api/license/deactivate")
+def deactivate_license_endpoint():
+    success, msg = license_guard.deactivate_license()
+    return {"status": "success" if success else "error", "message": msg}
 
 @app.post("/api/reset-job")
 def reset_job():

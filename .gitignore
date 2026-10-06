@@ -6,6 +6,10 @@ __pycache__/
 # PyInstaller / Build artifacts
 build/
 dist/
+dist_obf/
+.pyarmor/
+FastCut.patched.spec
+desktop_app.spec
 *.spec.bak
 
 # Virtual environments

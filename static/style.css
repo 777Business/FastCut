@@ -76,6 +76,34 @@ body.dark-theme {
   font-weight: 600;
 }
 
+.btn-license-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+}
+
+.btn-license-badge.trial {
+  background: rgba(255, 122, 0, 0.12);
+  color: var(--accent-orange);
+  border-color: rgba(255, 122, 0, 0.35);
+}
+.btn-license-badge.trial:hover {
+  background: rgba(255, 122, 0, 0.22);
+}
+
+.btn-license-badge.licensed {
+  background: rgba(0, 230, 118, 0.12);
+  color: var(--accent-green);
+  border-color: rgba(0, 230, 118, 0.35);
+}
+.btn-license-badge.licensed:hover {
+  background: rgba(0, 230, 118, 0.22);
+}
+
 .creator-tag {
   display: flex;
   align-items: center;

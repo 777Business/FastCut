@@ -33,7 +33,9 @@ hidden_imports = [
     "pythonnet",
     "tkinter",
     "tkinter.filedialog",
-    "premiere_xml_builder"
+    "premiere_xml_builder",
+    "license_guard",
+    "winreg"
 ]
 
 excludes = [
