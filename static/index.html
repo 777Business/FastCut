@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastCut — Free & Open Source Lossless Silence Cutter</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+</head>
+<body class="dark-theme">
+  <!-- Top Application Bar -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="app-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6" cy="6" r="3" stroke="#ff7a00"/>
+          <circle cx="6" cy="18" r="3" stroke="#00e5ff"/>
+          <line x1="20" y1="4" x2="8.12" y2="15.88" stroke="#ff7a00"/>
+          <line x1="14.47" y1="14.48" x2="20" y2="20" stroke="#00e5ff"/>
+          <line x1="8.12" y1="8.12" x2="12" y2="12" stroke="#fff"/>
+        </svg>
+      </div>
+      <span class="app-title">FastCut</span>
+      <span class="app-badge">Open Source</span>
+      <div class="creator-tag">
+        <span>Made by <strong class="creator-name">Vassity</strong></span>
+      </div>
+    </div>
+    <div class="header-right">
+      <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-coffee" id="btnBuyCoffee" title="Support development on Buy Me a Coffee">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.216 6.415l-.132-.666c-.119-.597-.384-1.144-.775-1.583-.787-.885-1.932-1.378-3.14-1.354H4.512C2.025 2.812 0 4.837 0 7.324v4.364c0 2.213 1.604 4.056 3.766 4.382 1.344 2.062 3.659 3.42 6.324 3.513v1.607H6.554a1.077 1.077 0 1 0 0 2.155h10.892a1.077 1.077 0 1 0 0-2.155h-3.536v-1.607c2.665-.093 4.98-1.451 6.324-3.513 2.162-.326 3.766-2.169 3.766-4.382V7.324c0-.312-.027-.618-.084-.909zM18 11.688c0 1.25-.924 2.288-2.146 2.457V5.008h.356c.71-.014 1.383.275 1.844.793.228.257.383.576.452.925.064.329.094.664.094 1.002v3.96z"/>
+        </svg>
+        <span>Buy Me a Coffee</span>
+      </a>
+      <button class="win-btn btn-settings" id="btnOpenSettings" title="Settings">⚙️</button>
+      <button class="win-btn" id="btnWinMin" title="Minimize">−</button>
+      <button class="win-btn" id="btnWinMax" title="Maximize">□</button>
+      <button class="win-btn win-close" id="btnWinClose" title="Close">×</button>
+    </div>
+  </header>
+
+  <!-- Main Work Stage -->
+  <main class="utility-container">
+
+    <!-- 1. DRAG & DROP / ACTIVE FILE CARD -->
+    <div class="drop-section" id="dropZone">
+      <!-- Empty state: visible when no file loaded -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon-circle">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ff7a00" stroke-width="1.8">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m-4-4 4-4 4 4"/>
+          </svg>
+        </div>
+        <h2 class="drop-title">Drop Video or Audio File Here</h2>
+        <p class="drop-subtitle">Instant silence detection & lossless rendering with zero quality degradation</p>
+        <div class="btn-group">
+          <button class="btn-primary" id="btnBrowse">📂 Browse File</button>
+          <button class="btn-secondary" id="btnPastePath">📋 Paste Path</button>
+        </div>
+        <input type="file" id="fileInput" accept="video/*,audio/*,.mp4,.mov,.mkv,.webm,.wav,.mp3,.m4a,.flac" style="display: none;">
+      </div>
+
+      <!-- Loaded file state: visible once file is chosen -->
+      <div class="file-loaded-card" id="fileLoadedCard" style="display: none;">
+        <div class="file-card-top">
+          <div class="file-badge-group">
+            <span class="media-type-badge" id="lblStreamInfo">1080p 60fps</span>
+            <span class="file-title-text" id="lblFileName">recording.mp4</span>
+          </div>
+          <button class="btn-clear-file" id="btnClearFile" title="Load a different file">Change File</button>
+        </div>
+
+        <div class="file-card-stats-grid">
+          <div class="stat-pill">
+            <span class="stat-pill-label">Original Duration</span>
+            <strong class="stat-pill-val" id="lblOriginalDur">0:00</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill-label">Pauses Found</span>
+            <strong class="stat-pill-val text-orange" id="lblSilenceCount">0 cuts</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill-label">Clean Duration</span>
+            <strong class="stat-pill-val text-green" id="lblCleanDur">0:00</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill-label">Dead-Air Cut</span>
+            <strong class="stat-pill-val text-cyan" id="lblTimeSaved">0s (0%)</strong>
+          </div>
+        </div>
+
+        <!-- Slim Visual Cut Strip -->
+        <div class="strip-wrapper">
+          <div class="strip-header">
+            <span>VISUAL CUT MAP</span>
+            <span class="strip-legend"><span class="dot-green"></span> Keep Take &nbsp; <span class="dot-orange"></span> Cut Silence</span>
+          </div>
+          <div class="cut-strip-track" id="timelineLanes" title="Visual timeline of clean speech vs trimmed silence">
+            <div class="cut-strip-lane video-lane" id="videoLane"></div>
+            <div class="cut-strip-lane audio-lane" id="audioLane"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. CUT INTENSITY PRESET SELECTOR -->
+    <div class="control-box">
+      <div class="label-with-val">
+        <label class="section-label">CUT INTENSITY</label>
+        <span class="intensity-pct" id="intensityPct">50%</span>
+      </div>
+      <div class="segmented-control">
+        <button class="segment-btn" data-preset="natural" id="btnNatural">Natural</button>
+        <button class="segment-btn active" data-preset="compact" id="btnCompact">Compact (Default)</button>
+        <button class="segment-btn" data-preset="super" id="btnSuper">Super</button>
+      </div>
+      <p class="preset-description" id="presetDesc">Crisp tutorial pace, tight pauses (+80ms/+120ms padding)</p>
+    </div>
+
+    <!-- 2.5 DAVINCI RESOLVE TIMELINE EXPORT -->
+    <div class="control-box davinci-panel">
+      <div class="label-with-val">
+        <label class="section-label">🎬 DAVINCI RESOLVE TIMELINE EXPORT</label>
+        <span class="intensity-pct text-cyan" style="color:#00e5ff; background:rgba(0,229,255,0.12);">FCPXML 1.9</span>
+      </div>
+      <div class="feature-toggles-grid">
+        <label class="feature-checkbox-label">
+          <input type="checkbox" id="chkAutoCuts" checked>
+          <span><strong>✂️ Sliced Audio &amp; Video (Track 1)</strong>: Physically trims pauses into editable clips</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 3. EXPORT DESTINATION SELECTOR -->
+    <div class="control-box">
+      <div class="label-with-val">
+        <label class="section-label">EXPORT DESTINATION</label>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-change-folder" id="btnOpenDestFolder" title="Open destination folder in Windows Explorer" style="background:#202534; border:1px solid #31384d; color:#00e5ff; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">📂 Open Location</button>
+          <button class="btn-change-folder" id="btnChangeExportDir" title="Select custom export folder">Change Folder</button>
+        </div>
+      </div>
+      <div class="destination-box" id="exportDestBox" title="Click to reveal in Windows Explorer">
+        <span class="dest-icon">📁</span>
+        <span class="destination-text" id="lblExportDir">Same folder as source video (default)</span>
+      </div>
+    </div>
+
+    <!-- 4. ACTION & EXPORT TRIGGER -->
+    <div class="action-section">
+      <button class="btn-action btn-main-export" id="btnMainExport" disabled>
+        ✂️ EXPORT CLEAN TAKE
+      </button>
+
+      <!-- PROGRESS BAR -->
+      <div class="progress-container" id="progressContainer" style="display: none;">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
+        </div>
+        <div class="progress-meta">
+          <span class="progress-msg" id="progressMsg">Processing...</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+      </div>
+
+      <!-- SUCCESS CARD -->
+      <div class="success-card" id="successCard" style="display: none;">
+        <div class="success-header">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00e676" stroke-width="2.5">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <strong>Export Complete!</strong>
+        </div>
+        <p id="successDetails">Video cut losslessly in seconds.</p>
+        <div class="success-actions">
+          <button class="btn-tiny btn-resolve" id="btnLaunchDaVinci" style="display: none;">🎬 Open in DaVinci Resolve</button>
+          <button class="btn-tiny" id="btnOpenFolder">📂 Open Export Folder</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Status Strip -->
+    <footer class="app-status-bar">
+      <div class="status-indicator-dot"></div>
+      <span id="statusText">Drop video or audio file to start</span>
+    </footer>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>FastCut Settings</h3>
+        <button class="modal-close" id="btnCloseSettings">×</button>
+      </div>
+      <div class="modal-body" style="padding: 16px 20px;">
+        <div class="settings-group" style="margin-bottom: 20px;">
+          <label style="font-size: 11px; font-weight: 600; color: #8b92a0; display: block; margin-bottom: 6px;">DEFAULT EXPORT FOLDER</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="txtExportDir" placeholder="Leave empty to save next to source video" style="flex: 1; background: #12141a; border: 1px solid #2a2e3d; color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-family: monospace;">
+            <button class="btn-secondary" id="btnBrowseExportDir" style="padding: 8px 12px; font-size: 12px;">Browse</button>
+            <button class="btn-secondary" id="btnClearExportDir" style="padding: 8px 12px; font-size: 12px;" title="Reset to save next to source video">Clear</button>
+          </div>
+          <small style="color: #5c6270; font-size: 11px; margin-top: 4px; display: block;">Where cut files will be saved. If left empty, files are saved in a "cuts" folder next to each input media file.</small>
+        </div>
+
+        <div style="margin-bottom: 20px; padding: 12px; background: rgba(255, 122, 0, 0.05); border: 1px solid rgba(255, 122, 0, 0.2); border-radius: 8px; font-size: 12px; color: #b8c0d0; line-height: 1.5;">
+          ⚡ <strong>FastCut</strong> is free and open-source, created by <strong>Vassity</strong>.<br>
+          Support ongoing updates and features: <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" style="color: #ff9100; text-decoration: underline; font-weight: 600;">buymeacoffee.com/vassity</a>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button class="btn-secondary" id="btnCancelSettings">Close</button>
+          <button class="btn-primary" id="btnSaveSettings">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

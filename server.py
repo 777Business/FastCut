@@ -1,0 +1,937 @@
+"""
+server.py — FastCut Local Backend Engine
+High-performance, lossless silence and pause cutter for video & audio.
+Free and Open-Source Edition:
+  1. Fast Audio-Only Silence Scan (-vn, -sn, -dn): Scans long recordings in seconds.
+  2. Lossless ffconcat Stream Slicing (-c copy): 0 re-encoding quality loss, 0 multi-process lag.
+  3. Seamless Fallbacks: Automatically uses NVENC or CPU if container timestamps require re-wrapping.
+  4. DaVinci Resolve Sliced Timeline: Clean FCPXML 1.9 timeline with dead air trimmed on Track 1.
+  5. Portable & Public: Zero hardcoded user paths. Fully configurable export destinations.
+"""
+
+import os
+import sys
+import json
+import uuid
+import shutil
+import socket
+import subprocess
+from datetime import datetime
+from pathlib import Path
+from typing import Optional, Dict, Any, List
+
+from fastapi import FastAPI, HTTPException, Request, BackgroundTasks, UploadFile, File
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+import uvicorn
+
+# Ensure utf-8 stdout
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+# Safe App Paths (compatible with PyInstaller & source)
+if getattr(sys, "frozen", False):
+    BUNDLE_DIR = Path(sys._MEIPASS)
+    APP_DIR = Path(sys.executable).resolve().parent
+else:
+    BUNDLE_DIR = Path(__file__).resolve().parent
+    APP_DIR = Path(__file__).resolve().parent
+
+if str(BUNDLE_DIR) not in sys.path:
+    sys.path.insert(0, str(BUNDLE_DIR))
+
+# Sliced FCPXML Builder
+from fcpxml_builder import build_sliced_fcpxml
+
+CONFIG_FILE = APP_DIR / "config.json"
+DEFAULT_CONFIG = {
+    "recordings_dir": "",
+    "export_dir": "",
+    "default_intensity": "compact",
+    "davinci_export_timeline": True
+}
+
+def load_config() -> Dict[str, Any]:
+    cfg = DEFAULT_CONFIG.copy()
+    if CONFIG_FILE.exists():
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                cfg.update(data)
+        except Exception:
+            pass
+    return cfg
+
+def save_config(new_cfg: Dict[str, Any]) -> Dict[str, Any]:
+    current = load_config()
+    current.update(new_cfg)
+    try:
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(current, f, indent=2)
+    except Exception as e:
+        print(f"Error saving config: {e}")
+    return current
+
+# Binary Finders for FFmpeg and FFprobe
+def get_binary_path(name: str) -> str:
+    found = shutil.which(name)
+    if found:
+        return found
+    for base in [APP_DIR, BUNDLE_DIR]:
+        cand = base / (f"{name}.exe" if sys.platform == "win32" else name)
+        if cand.exists():
+            return str(cand)
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if local_app:
+        winget_pkg = Path(local_app) / "Microsoft" / "WinGet" / "Packages"
+        if winget_pkg.exists():
+            for cand in winget_pkg.glob(f"**/{name}.exe"):
+                return str(cand)
+    return name
+
+FFMPEG_BIN = get_binary_path("ffmpeg")
+FFPROBE_BIN = get_binary_path("ffprobe")
+
+app = FastAPI(title="FastCut", version="1.0.0")
+
+INTENSITY_PRESETS = {
+    "natural": {
+        "thresh_db": -34.0,
+        "min_silence_sec": 0.55,
+        "pad_start": 0.14,
+        "pad_end": 0.18,
+        "percentage": "25%",
+        "description": "Natural breathing room, relaxed pace"
+    },
+    "compact": {
+        "thresh_db": -35.0,
+        "min_silence_sec": 0.40,
+        "pad_start": 0.08,
+        "pad_end": 0.12,
+        "percentage": "50%",
+        "description": "Crisp tutorial pace, tight pauses"
+    },
+    "super": {
+        "thresh_db": -36.0,
+        "min_silence_sec": 0.25,
+        "pad_start": 0.03,
+        "pad_end": 0.05,
+        "percentage": "100%",
+        "description": "Ultra-dense, zero dead air, high-energy flow"
+    }
+}
+
+ACTIVE_JOB: Dict[str, Any] = {
+    "status": "idle",
+    "progress": 0,
+    "message": "Ready",
+    "result": None
+}
+
+class AnalyzeRequest(BaseModel):
+    file_path: str
+    intensity: str = "compact"
+    thresh_db: Optional[float] = None
+    auto_thresh: bool = True
+
+class ExportRequest(BaseModel):
+    file_path: str
+    intensity: str = "compact"
+    thresh_db: Optional[float] = None
+    auto_thresh: bool = True
+    output_dir: Optional[str] = None
+    keep_ranges: Optional[List[Dict[str, float]]] = None
+    export_davinci: bool = True
+
+class OpenDavinciRequest(BaseModel):
+    fcpxml_path: str
+
+class OpenLocationRequest(BaseModel):
+    file_path: Optional[str] = None
+    folder_type: Optional[str] = "cuts"
+
+class ConfigUpdateRequest(BaseModel):
+    recordings_dir: Optional[str] = None
+    export_dir: Optional[str] = None
+    default_intensity: Optional[str] = None
+    davinci_export_timeline: Optional[bool] = None
+
+def is_audio_file(path: Path) -> bool:
+    audio_extensions = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".wma", ".aiff"}
+    return path.suffix.lower() in audio_extensions
+
+# In-memory caching for ultra-fast UI response (< 1ms on repeat lookups)
+METADATA_CACHE: Dict[str, Dict[str, Any]] = {}
+SILENCE_CACHE: Dict[str, List[Dict[str, float]]] = {}
+ACTIVE_SUBPROCESSES: set = set()
+
+import atexit
+
+def cleanup_subprocesses():
+    for proc in list(ACTIVE_SUBPROCESSES):
+        try:
+            proc.kill()
+        except Exception:
+            pass
+    ACTIVE_SUBPROCESSES.clear()
+
+atexit.register(cleanup_subprocesses)
+
+def get_video_metadata(path: Path) -> Dict[str, Any]:
+    """Single-pass ffprobe extractor with in-memory caching"""
+    if not path.exists():
+        return {
+            "duration": 0.0,
+            "width": 1920,
+            "height": 1080,
+            "fps": 60.0,
+            "size_bytes": 0,
+            "size_mb": 0.0,
+            "has_audio": False,
+            "has_video": False,
+            "is_audio_only": False,
+            "audio_codec": "aac",
+            "video_codec": "h264"
+        }
+
+    try:
+        st = path.stat()
+        cache_key = f"{path.resolve()}_{st.st_mtime}_{st.st_size}"
+        if cache_key in METADATA_CACHE:
+            return METADATA_CACHE[cache_key]
+    except Exception:
+        cache_key = None
+
+    is_audio = is_audio_file(path)
+    meta = {
+        "duration": 0.0,
+        "width": 1920 if not is_audio else 0,
+        "height": 1080 if not is_audio else 0,
+        "fps": 60.0 if not is_audio else 0.0,
+        "size_bytes": 0,
+        "size_mb": 0.0,
+        "has_audio": True,
+        "has_video": not is_audio,
+        "is_audio_only": is_audio,
+        "audio_codec": "aac",
+        "video_codec": "none" if is_audio else "h264"
+    }
+
+    try:
+        meta["size_bytes"] = st.st_size
+        meta["size_mb"] = round(st.st_size / (1024 * 1024), 2)
+    except Exception:
+        pass
+
+    creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    try:
+        cmd = [
+            FFPROBE_BIN, "-v", "error",
+            "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,duration",
+            "-of", "json",
+            str(path)
+        ]
+        out = subprocess.check_output(cmd, stdin=subprocess.DEVNULL, creationflags=creationflags).decode()
+        data = json.loads(out)
+        
+        fmt_dur = data.get("format", {}).get("duration")
+        if fmt_dur:
+            try:
+                meta["duration"] = round(float(fmt_dur), 3)
+            except ValueError:
+                pass
+
+        has_v = False
+        stream_dur = 0.0
+        for s in data.get("streams", []):
+            ctype = s.get("codec_type")
+            sdur = s.get("duration")
+            if sdur:
+                try:
+                    stream_dur = max(stream_dur, float(sdur))
+                except ValueError:
+                    pass
+
+            if ctype == "video":
+                has_v = True
+                meta["has_video"] = True
+                meta["is_audio_only"] = False
+                meta["width"] = s.get("width", 1920)
+                meta["height"] = s.get("height", 1080)
+                meta["video_codec"] = s.get("codec_name", "h264")
+                rate = s.get("r_frame_rate", "60/1")
+                if "/" in rate:
+                    num, den = rate.split("/")
+                    meta["fps"] = round(float(num) / float(den), 2) if float(den) > 0 else 60.0
+                else:
+                    meta["fps"] = float(rate)
+            elif ctype == "audio":
+                meta["has_audio"] = True
+                meta["audio_codec"] = s.get("codec_name", "aac")
+
+        if not has_v:
+            meta["is_audio_only"] = True
+            meta["has_video"] = False
+
+        if meta["duration"] <= 0.0 and stream_dur > 0.0:
+            meta["duration"] = round(stream_dur, 3)
+
+    except Exception:
+        pass
+
+    if cache_key:
+        METADATA_CACHE[cache_key] = meta
+
+    return meta
+
+def get_video_duration(path: Path) -> float:
+    meta = get_video_metadata(path)
+    return meta.get("duration", 0.0)
+
+_NVENC_SUPPORTED = None
+
+def check_nvenc_support() -> bool:
+    global _NVENC_SUPPORTED
+    if _NVENC_SUPPORTED is not None:
+        return _NVENC_SUPPORTED
+    try:
+        creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        cmd = [FFMPEG_BIN, "-nostdin", "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.05", "-c:v", "h264_nvenc", "-f", "null", "-"]
+        res = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=creationflags)
+        _NVENC_SUPPORTED = (res.returncode == 0)
+    except Exception:
+        _NVENC_SUPPORTED = False
+    return _NVENC_SUPPORTED
+
+def detect_silences_ffmpeg(video_path: Path, thresh_db: float, min_duration: float) -> List[Dict[str, float]]:
+    """Optimized audio silence scan with 16kHz mono aformat filter and caching"""
+    cache_key = None
+    try:
+        st = video_path.stat()
+        cache_key = f"{video_path.resolve()}_{st.st_mtime}_{st.st_size}_{round(thresh_db, 1)}_{round(min_duration, 2)}"
+        if cache_key in SILENCE_CACHE:
+            return SILENCE_CACHE[cache_key]
+    except Exception:
+        pass
+
+    creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    cmd = [
+        FFMPEG_BIN, "-nostdin", "-y", "-vn", "-sn", "-dn",
+        "-i", str(video_path),
+        "-af", f"aformat=sample_rates=16000:channel_layouts=mono,silencedetect=noise={thresh_db}dB:d={min_duration}",
+        "-f", "null", "-"
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, universal_newlines=True, creationflags=creationflags)
+    ACTIVE_SUBPROCESSES.add(proc)
+    silences = []
+    current_start = None
+
+    try:
+        for line in proc.stderr:
+            if "silence_start:" in line:
+                parts = line.strip().split("silence_start: ")
+                if len(parts) > 1:
+                    try:
+                        current_start = float(parts[1])
+                    except ValueError:
+                        pass
+            elif "silence_end:" in line and current_start is not None:
+                parts = line.strip().split("silence_end: ")
+                if len(parts) > 1:
+                    try:
+                        end_val = float(parts[1].split(" |")[0])
+                        silences.append({
+                            "start": round(current_start, 3),
+                            "end": round(end_val, 3),
+                            "duration": round(end_val - current_start, 3)
+                        })
+                    except ValueError:
+                        pass
+                    current_start = None
+        proc.wait()
+    finally:
+        ACTIVE_SUBPROCESSES.discard(proc)
+
+    if cache_key:
+        SILENCE_CACHE[cache_key] = silences
+
+    return silences
+
+def build_keep_ranges(silences: list, total_duration: float, pad_start: float, pad_end: float) -> List[Dict[str, float]]:
+    padded_cuts = []
+    for s in silences:
+        c_start = s["start"] + pad_end
+        c_end = s["end"] - pad_start
+        if c_end > c_start:
+            padded_cuts.append({"start": max(0.0, c_start), "end": min(total_duration, c_end)})
+
+    if not padded_cuts:
+        return [{"start": 0.0, "end": round(total_duration, 3), "duration": round(total_duration, 3)}]
+
+    merged = []
+    for c in sorted(padded_cuts, key=lambda x: x["start"]):
+        if not merged:
+            merged.append(c)
+        else:
+            prev = merged[-1]
+            if c["start"] <= prev["end"]:
+                prev["end"] = max(prev["end"], c["end"])
+            else:
+                merged.append(c)
+
+    keeps = []
+    cur = 0.0
+    for c in merged:
+        if c["start"] > cur:
+            dur = round(c["start"] - cur, 3)
+            if dur > 0.01:
+                keeps.append({"start": round(cur, 3), "end": round(c["start"], 3), "duration": dur})
+        cur = c["end"]
+    if cur < total_duration:
+        dur = round(total_duration - cur, 3)
+        if dur > 0.01:
+            keeps.append({"start": round(cur, 3), "end": round(total_duration, 3), "duration": dur})
+
+    return keeps
+
+def resolve_export_directory(video_path: Path, target_dir: Optional[Path] = None) -> Path:
+    """
+    Determines export directory:
+    1. Explicit target_dir if provided
+    2. Configured export_dir if set and non-empty
+    3. Falls back safely to video_path.parent / "cuts" (or video_path.parent)
+    """
+    if target_dir:
+        out = Path(target_dir).resolve()
+        out.mkdir(parents=True, exist_ok=True)
+        return out
+
+    cfg = load_config()
+    cfg_export = cfg.get("export_dir", "").strip()
+    if cfg_export:
+        out = Path(cfg_export).resolve()
+        out.mkdir(parents=True, exist_ok=True)
+        return out
+
+    # Default fallback: cuts folder next to original file
+    out = (video_path.parent / "cuts").resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+def export_cut_video_direct(
+    video_path: Path,
+    intensity: str = "compact",
+    thresh_db: Optional[float] = None,
+    target_dir: Optional[Path] = None,
+    keep_ranges: Optional[List[Dict[str, float]]] = None,
+    export_davinci: bool = True,
+    progress_callback = None
+) -> Dict[str, Any]:
+    video_path = Path(video_path).resolve()
+    out_dir = resolve_export_directory(video_path, target_dir)
+
+    preset_cfg = INTENSITY_PRESETS.get(intensity.lower(), INTENSITY_PRESETS["compact"])
+    selected_thresh = thresh_db if thresh_db is not None else preset_cfg["thresh_db"]
+
+    total_dur = get_video_duration(video_path)
+
+    # Calculate or reuse keep_ranges
+    silences = []
+    if keep_ranges is None or len(keep_ranges) == 0:
+        if progress_callback: progress_callback(10, "Detecting pause intervals...")
+        silences = detect_silences_ffmpeg(video_path, selected_thresh, preset_cfg["min_silence_sec"])
+        keep_ranges = build_keep_ranges(silences, total_dur, preset_cfg["pad_start"], preset_cfg["pad_end"])
+    else:
+        for i in range(len(keep_ranges) - 1):
+            gap_dur = keep_ranges[i+1]["start"] - keep_ranges[i]["end"]
+            if gap_dur > 0.05:
+                silences.append({
+                    "start": keep_ranges[i]["end"],
+                    "end": keep_ranges[i+1]["start"],
+                    "duration": gap_dur
+                })
+
+    if progress_callback: progress_callback(25, f"Assembling {len(keep_ranges)} takes via lossless engine...")
+
+    is_audio = is_audio_file(video_path)
+    out_ext = video_path.suffix.lower() if is_audio else ".mp4"
+    out_clean = out_dir / f"{video_path.stem}_{intensity}_clean{out_ext}"
+    out_xml = out_dir / f"{video_path.stem}_{intensity}_resolve.fcpxml"
+    out_json = out_dir / f"{video_path.stem}_{intensity}_cutlist.json"
+
+    creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+
+    total_clean_target = sum(k.get("duration", 0) for k in keep_ranges)
+    if total_clean_target <= 0:
+        total_clean_target = total_dur
+
+    # If no silences found or single range covering entire file:
+    if len(keep_ranges) == 1 and abs(keep_ranges[0]["duration"] - total_dur) < 0.1:
+        if progress_callback: progress_callback(60, "No dead-air found. Duplicating source...")
+        shutil.copy2(video_path, out_clean)
+    else:
+        # Generate ffconcat list file
+        temp_dir = out_dir / f"temp_{uuid.uuid4().hex[:8]}"
+        temp_dir.mkdir(parents=True, exist_ok=True)
+        concat_file = temp_dir / "edl.txt"
+
+        clean_path = str(video_path.resolve()).replace("\\", "/")
+        with open(concat_file, "w", encoding="utf-8") as f:
+            f.write("ffconcat version 1.0\n")
+            for k in keep_ranges:
+                f.write(f"file '{clean_path}'\n")
+                f.write(f"inpoint {k['start']}\n")
+                f.write(f"outpoint {k['end']}\n")
+
+        if progress_callback: progress_callback(50, "Lossless stream cutting in progress...")
+
+        faststart_args = ["-movflags", "+faststart"] if not is_audio else []
+        cmd_copy = [
+            FFMPEG_BIN, "-nostdin", "-y",
+            "-loglevel", "error",
+            "-progress", "pipe:1",
+            "-f", "concat", "-safe", "0",
+            "-i", str(concat_file),
+            "-c", "copy"
+        ] + faststart_args + [str(out_clean)]
+
+        err_log_path = temp_dir / "ffmpeg_err.log"
+        with open(err_log_path, "w+", encoding="utf-8") as f_err:
+            proc = subprocess.Popen(
+                cmd_copy,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=f_err,
+                text=True,
+                creationflags=creationflags
+            )
+            ACTIVE_SUBPROCESSES.add(proc)
+
+            try:
+                for line in proc.stdout:
+                    line = line.strip()
+                    if line.startswith("out_time_us="):
+                        try:
+                            us = int(line.split("=")[1])
+                            sec = us / 1_000_000.0
+                            if total_clean_target > 0:
+                                pct = min(88, 30 + int((sec / total_clean_target) * 58))
+                                if progress_callback:
+                                    m_cur = int(sec // 60)
+                                    s_cur = int(sec % 60)
+                                    m_tot = int(total_clean_target // 60)
+                                    s_tot = int(total_clean_target % 60)
+                                    progress_callback(pct, f"Lossless cutting: {m_cur:02d}:{s_cur:02d} / {m_tot:02d}:{s_tot:02d} ({pct}%)")
+                        except (ValueError, IndexError):
+                            pass
+
+                proc.wait()
+            finally:
+                ACTIVE_SUBPROCESSES.discard(proc)
+
+        # Fallback engine: NVENC or CPU encode if container timestamps forbid copy
+        if proc.returncode != 0:
+            if progress_callback: progress_callback(60, "Lossless copy unsupported by container; encoding stream...")
+            use_nvenc = check_nvenc_support() if not is_audio else False
+            if is_audio:
+                vcodec_args = ["-c:a", "aac", "-b:a", "320k"]
+            elif use_nvenc:
+                vcodec_args = ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "19", "-c:a", "aac", "-b:a", "192k"]
+            else:
+                vcodec_args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-c:a", "aac", "-b:a", "192k"]
+
+            cmd_fallback = [
+                FFMPEG_BIN, "-nostdin", "-y",
+                "-loglevel", "error",
+                "-progress", "pipe:1",
+                "-f", "concat", "-safe", "0",
+                "-i", str(concat_file),
+            ] + vcodec_args + faststart_args + [str(out_clean)]
+
+            with open(err_log_path, "w+", encoding="utf-8") as f_err_fb:
+                proc_fb = subprocess.Popen(
+                    cmd_fallback,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=f_err_fb,
+                    text=True,
+                    creationflags=creationflags
+                )
+                ACTIVE_SUBPROCESSES.add(proc_fb)
+                try:
+                    for line in proc_fb.stdout:
+                        line = line.strip()
+                        if line.startswith("out_time_us="):
+                            try:
+                                us = int(line.split("=")[1])
+                                sec = us / 1_000_000.0
+                                if total_clean_target > 0:
+                                    pct = min(88, 30 + int((sec / total_clean_target) * 58))
+                                    if progress_callback:
+                                        progress_callback(pct, f"Hardware encoding: {sec:.1f}s / {total_clean_target:.1f}s ({pct}%)")
+                            except (ValueError, IndexError):
+                                pass
+
+                    proc_fb.wait()
+                finally:
+                    ACTIVE_SUBPROCESSES.discard(proc_fb)
+
+            if proc_fb.returncode != 0:
+                err_content = ""
+                try:
+                    with open(err_log_path, "r", encoding="utf-8") as f:
+                        err_content = f.read()
+                except Exception: pass
+                # Cleanup
+                try: concat_file.unlink()
+                except Exception: pass
+                try: err_log_path.unlink()
+                except Exception: pass
+                try: temp_dir.rmdir()
+                except Exception: pass
+                raise RuntimeError(f"FFmpeg render error: {err_content[-400:]}")
+
+        # Cleanup temp directory
+        try: concat_file.unlink()
+        except Exception: pass
+        try: err_log_path.unlink()
+        except Exception: pass
+        try: temp_dir.rmdir()
+        except Exception: pass
+
+    src_meta = get_video_metadata(video_path)
+    clean_dur = round(total_clean_target, 3)
+
+    # Build DaVinci Resolve Sliced FCPXML Timeline (Track 1 sliced, no markers, no track 2)
+    xml_generated = None
+    if export_davinci:
+        if progress_callback: progress_callback(95, "Generating DaVinci Resolve sliced timeline...")
+        clean_fps = int(round(src_meta.get("fps", 60))) if src_meta.get("fps") else 60
+        build_sliced_fcpxml(
+            video_path=video_path,
+            keep_ranges=keep_ranges,
+            out_xml_path=out_xml,
+            fps=clean_fps,
+            width=src_meta.get("width", 1920),
+            height=src_meta.get("height", 1080),
+            total_source_duration=total_dur,
+            is_audio_only=is_audio
+        )
+        xml_generated = str(out_xml.resolve())
+
+    # Save Cutlist JSON
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump({
+            "source": str(video_path.resolve()),
+            "intensity": intensity,
+            "clean_file": str(out_clean.resolve()),
+            "resolve_fcpxml": xml_generated,
+            "total_duration": total_dur,
+            "clean_duration": clean_dur,
+            "keep_ranges": keep_ranges
+        }, f, indent=2)
+
+    if progress_callback: progress_callback(100, "Export Complete!")
+
+    return {
+        "status": "success",
+        "clean_file": str(out_clean.resolve()),
+        "clean_mp4": str(out_clean.resolve()),
+        "resolve_fcpxml": xml_generated,
+        "cutlist_json": str(out_json.resolve()),
+        "clean_duration_sec": clean_dur,
+        "total_duration_sec": total_dur,
+        "time_saved_pct": round(((total_dur - clean_dur) / total_dur) * 100, 1) if total_dur > 0 else 0
+    }
+
+def execute_export_job(p: Path, req: ExportRequest):
+    global ACTIVE_JOB
+    try:
+        ACTIVE_JOB["status"] = "processing"
+        ACTIVE_JOB["progress"] = 5
+        ACTIVE_JOB["message"] = "Initializing lossless render pipeline..."
+
+        def update_cb(pct, msg):
+            ACTIVE_JOB["progress"] = pct
+            ACTIVE_JOB["message"] = msg
+
+        preset_cfg = INTENSITY_PRESETS.get(req.intensity.lower(), INTENSITY_PRESETS["compact"])
+        thresh = req.thresh_db if (req.thresh_db is not None and not req.auto_thresh) else preset_cfg["thresh_db"]
+
+        target_dir = Path(req.output_dir) if (req.output_dir and req.output_dir.strip()) else None
+
+        res = export_cut_video_direct(
+            video_path=p,
+            intensity=req.intensity,
+            thresh_db=thresh,
+            target_dir=target_dir,
+            keep_ranges=req.keep_ranges,
+            export_davinci=req.export_davinci,
+            progress_callback=update_cb
+        )
+
+        ACTIVE_JOB["status"] = "done"
+        ACTIVE_JOB["progress"] = 100
+        ACTIVE_JOB["message"] = "Export Complete!"
+        ACTIVE_JOB["result"] = res
+
+    except Exception as e:
+        ACTIVE_JOB["status"] = "error"
+        ACTIVE_JOB["message"] = str(e)
+
+
+# CONFIG API ENDPOINTS
+
+@app.get("/api/config")
+def get_config_endpoint():
+    return load_config()
+
+@app.post("/api/config")
+def set_config_endpoint(req: ConfigUpdateRequest):
+    update_data = {}
+    if req.recordings_dir is not None:
+        update_data["recordings_dir"] = req.recordings_dir
+    if req.export_dir is not None:
+        update_data["export_dir"] = req.export_dir
+    if req.default_intensity is not None:
+        update_data["default_intensity"] = req.default_intensity
+    if req.davinci_export_timeline is not None:
+        update_data["davinci_export_timeline"] = req.davinci_export_timeline
+    return save_config(update_data)
+
+@app.post("/api/browse-folder")
+def browse_folder_endpoint(target_key: str = "export_dir"):
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        title = "Select Export Destination Folder" if target_key == "export_dir" else "Select Recordings Folder"
+        chosen = filedialog.askdirectory(title=title)
+        root.destroy()
+        if chosen and os.path.exists(chosen):
+            updated = save_config({target_key: str(Path(chosen).resolve())})
+            return {"status": "success", "folder": str(Path(chosen).resolve()), "config": updated}
+        return {"status": "cancelled"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Folder picker error: {e}")
+
+
+# MEDIA & ACTION API ENDPOINTS
+
+@app.post("/api/native-browse")
+def native_browse():
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        file_path = filedialog.askopenfilename(
+            title="Select Video or Audio File to Cut",
+            filetypes=[
+                ("Media files", "*.mp4;*.mov;*.mkv;*.avi;*.webm;*.wav;*.mp3;*.m4a;*.flac;*.aac;*.ogg"),
+                ("Video files", "*.mp4;*.mov;*.mkv;*.avi;*.webm"),
+                ("Audio files", "*.wav;*.mp3;*.m4a;*.flac;*.aac;*.ogg"),
+                ("All files", "*.*")
+            ]
+        )
+        root.destroy()
+        if file_path and os.path.exists(file_path):
+            p = Path(file_path)
+            meta = get_video_metadata(p)
+            return {
+                "file_path": str(p.resolve()),
+                "file_name": p.name,
+                "size_mb": meta["size_mb"],
+                "metadata": meta
+            }
+        return {"file_path": None}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"File dialog error: {e}")
+
+@app.post("/api/inspect")
+def inspect_file(req: Dict[str, str]):
+    path_str = req.get("file_path")
+    if not path_str:
+        raise HTTPException(status_code=400, detail="Missing file_path")
+    p = Path(path_str)
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    meta = get_video_metadata(p)
+    return {
+        "file_path": str(p.resolve()),
+        "file_name": p.name,
+        "metadata": meta
+    }
+
+@app.post("/api/upload")
+async def upload_file(file: UploadFile = File(...)):
+    try:
+        cfg = load_config()
+        cfg_rec = cfg.get("recordings_dir", "").strip()
+        dest_dir = Path(cfg_rec) if cfg_rec else (APP_DIR / "uploads")
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / file.filename
+        with open(dest, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        meta = get_video_metadata(dest)
+        return {
+            "file_path": str(dest.resolve()),
+            "file_name": dest.name,
+            "size_mb": meta["size_mb"],
+            "metadata": meta
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Upload error: {e}")
+
+@app.get("/api/open-folder")
+@app.post("/api/open-folder")
+def open_folder(folder_type: str = "cuts"):
+    try:
+        cfg = load_config()
+        cfg_export = cfg.get("export_dir", "").strip()
+        if cfg_export:
+            target = Path(cfg_export).resolve()
+        else:
+            target = (APP_DIR / "cuts").resolve()
+        target.mkdir(parents=True, exist_ok=True)
+        os.startfile(str(target))
+        return {"status": "success", "folder": str(target)}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/open-file-location")
+def open_file_location(req: OpenLocationRequest):
+    try:
+        if not req.file_path:
+            return open_folder()
+        p = Path(req.file_path).resolve()
+        if p.exists() and p.is_file():
+            subprocess.Popen(["explorer.exe", f"/select,{str(p)}"])
+        elif p.exists():
+            os.startfile(str(p))
+        else:
+            if p.parent.exists():
+                os.startfile(str(p.parent))
+            else:
+                return open_folder()
+        return {"status": "success"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/davinci/open")
+def open_davinci(req: OpenDavinciRequest):
+    try:
+        fcpxml_p = Path(req.fcpxml_path).resolve() if req.fcpxml_path else None
+        
+        # Standard DaVinci Resolve install locations
+        resolve_candidates = [
+            Path(r"C:\Program Files\Blackmagic Design\DaVinci Resolve\Resolve.exe"),
+            Path(r"C:\Program Files (x86)\Blackmagic Design\DaVinci Resolve\Resolve.exe")
+        ]
+        resolve_bin = next((c for c in resolve_candidates if c.exists()), None)
+        
+        if resolve_bin:
+            task_check = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Resolve.exe"], capture_output=True, text=True)
+            if "Resolve.exe" not in task_check.stdout:
+                subprocess.Popen([str(resolve_bin)])
+        
+        if fcpxml_p and fcpxml_p.exists():
+            subprocess.Popen(["explorer.exe", f"/select,{str(fcpxml_p)}"])
+            msg = "Timeline ready! In DaVinci Resolve, press Ctrl+Shift+I to import this timeline."
+        else:
+            open_folder("cuts")
+            msg = "Export folder opened. In DaVinci Resolve, press Ctrl+Shift+I to import timeline."
+            
+        return {"status": "success", "message": msg}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/analyze")
+def analyze(req: AnalyzeRequest):
+    p = Path(req.file_path)
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Media file not found")
+
+    cfg = INTENSITY_PRESETS.get(req.intensity.lower(), INTENSITY_PRESETS["compact"])
+    thresh = req.thresh_db if (req.thresh_db is not None and not req.auto_thresh) else cfg["thresh_db"]
+
+    total_dur = get_video_duration(p)
+    metadata = get_video_metadata(p)
+    silences = detect_silences_ffmpeg(p, thresh, cfg["min_silence_sec"])
+    keep_ranges = build_keep_ranges(silences, total_dur, cfg["pad_start"], cfg["pad_end"])
+
+    kept_dur = sum(k["duration"] for k in keep_ranges)
+    cut_dur = total_dur - kept_dur
+
+    return {
+        "file_name": p.name,
+        "file_path": str(p.resolve()),
+        "metadata": metadata,
+        "total_duration": total_dur,
+        "kept_duration": kept_dur,
+        "cut_duration": cut_dur,
+        "time_saved_pct": round((cut_dur / total_dur) * 100, 1) if total_dur > 0 else 0,
+        "silence_count": len(silences),
+        "keep_ranges": keep_ranges,
+        "silences": silences,
+        "preset": req.intensity,
+        "thresh_db": thresh
+    }
+
+@app.post("/api/export")
+def export_cut(req: ExportRequest, background_tasks: BackgroundTasks):
+    global ACTIVE_JOB
+    p = Path(req.file_path)
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Media file not found")
+
+    if ACTIVE_JOB["status"] == "processing":
+        raise HTTPException(status_code=400, detail="A cut job is already processing")
+
+    background_tasks.add_task(execute_export_job, p, req)
+    return {"status": "started", "message": "Export initiated in background"}
+
+@app.get("/api/progress")
+def get_progress():
+    return ACTIVE_JOB
+
+@app.get("/api/stream")
+def stream_video(path: str):
+    p = Path(path)
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    ext = p.suffix.lower()
+    media_map = {
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".mov": "video/quicktime",
+        ".mkv": "video/x-matroska",
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".m4a": "audio/mp4",
+        ".aac": "audio/aac",
+        ".ogg": "audio/ogg",
+        ".flac": "audio/flac"
+    }
+    media_type = media_map.get(ext, "video/mp4")
+    return FileResponse(p, media_type=media_type)
+
+static_dir = BUNDLE_DIR / "static"
+if not static_dir.exists():
+    static_dir = APP_DIR / "static"
+app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+@app.get("/")
+def index():
+    return FileResponse(static_dir / "index.html")
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8586)

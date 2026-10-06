@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastCut — Free & Open-Source Lossless Silence Cutter</title>
+  <meta name="description" content="Cut video & audio silence in seconds with zero re-encoding quality loss. Free, open-source desktop tool with DaVinci Resolve timeline export. Made by Vassity.">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body class="dark-theme">
+  <!-- Glowing Background Orbs -->
+  <div class="bg-glow glow-top-left"></div>
+  <div class="bg-glow glow-top-right"></div>
+  <div class="bg-glow glow-bottom-center"></div>
+
+  <!-- Top Sticky Navigation -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="#" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="6" cy="6" r="3" stroke="#ff7a00"/>
+            <circle cx="6" cy="18" r="3" stroke="#00e5ff"/>
+            <line x1="20" y1="4" x2="8.12" y2="15.88" stroke="#ff7a00"/>
+            <line x1="14.47" y1="14.48" x2="20" y2="20" stroke="#00e5ff"/>
+            <line x1="8.12" y1="8.12" x2="12" y2="12" stroke="#fff"/>
+          </svg>
+        </div>
+        <span class="brand-name">FastCut</span>
+        <span class="brand-tag">v1.0 Free</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#demo">Interactive Demo</a>
+        <a href="#davinci">DaVinci Resolve</a>
+        <a href="#comparison">Why FastCut</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-coffee" title="Support development on Buy Me a Coffee">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.216 6.415l-.132-.666c-.119-.597-.384-1.144-.775-1.583-.787-.885-1.932-1.378-3.14-1.354H4.512C2.025 2.812 0 4.837 0 7.324v4.364c0 2.213 1.604 4.056 3.766 4.382 1.344 2.062 3.659 3.42 6.324 3.513v1.607H6.554a1.077 1.077 0 1 0 0 2.155h10.892a1.077 1.077 0 1 0 0-2.155h-3.536v-1.607c2.665-.093 4.98-1.451 6.324-3.513 2.162-.326 3.766-2.169 3.766-4.382V7.324c0-.312-.027-.618-.084-.909zM18 11.688c0 1.25-.924 2.288-2.146 2.457V5.008h.356c.71-.014 1.383.275 1.844.793.228.257.383.576.452.925.064.329.094.664.094 1.002v3.96z"/>
+          </svg>
+          <span>Buy Me a Coffee</span>
+        </a>
+        <a href="https://github.com/vassity/fastcut" target="_blank" rel="noopener noreferrer" class="btn-github">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-container">
+      <div class="pill-badge">
+        <span class="pill-dot"></span>
+        <span>100% Free & Open-Source Silence Cutter</span>
+        <span class="pill-arrow">→</span>
+      </div>
+
+      <h1 class="hero-title">
+        Cut Video Silence in <span class="text-gradient-orange">Seconds</span>.<br>
+        <span class="text-gradient-cyan">Zero Re-Encoding.</span> 100% Free.
+      </h1>
+
+      <p class="hero-subtitle">
+        Eliminate dead-air pauses and stumbles losslessly with direct stream-copy slicing.
+        Instant audio scan, 3 precision presets, and automatic <strong>DaVinci Resolve</strong> sliced timeline export.
+      </p>
+
+      <div class="hero-cta-group">
+        <a href="#download" class="btn-cta-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span>Download for Windows</span>
+          <span class="btn-subtext">Free .exe / Open Source</span>
+        </a>
+
+        <a href="https://github.com/vassity/fastcut" target="_blank" rel="noopener noreferrer" class="btn-cta-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <span>Star on GitHub</span>
+        </a>
+      </div>
+
+      <!-- Trust Badges -->
+      <div class="trust-grid">
+        <div class="trust-item">
+          <span class="trust-icon">⚡</span>
+          <span>1-2s Audio Scan</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">💎</span>
+          <span>Lossless Stream-Copy</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">🎬</span>
+          <span>DaVinci FCPXML 1.9</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">🔒</span>
+          <span>100% Local & Private</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Live Demo Section -->
+  <section class="demo-section" id="demo">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="section-tag">LIVE SIMULATION</span>
+        <h2 class="section-title">See FastCut in Action</h2>
+        <p class="section-desc">Experience how FastCut scans speech waveforms and surgically slices silences without touching video pixels.</p>
+      </div>
+
+      <!-- App Mockup Window -->
+      <div class="app-window-frame">
+        <div class="window-topbar">
+          <div class="window-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="window-title">FastCut — tutorial_recording_take01.mp4</div>
+          <div class="window-badge">1080p 60fps • Lossless Stream Copy</div>
+        </div>
+
+        <div class="window-content">
+          <!-- Stats Pill Bar -->
+          <div class="stats-row">
+            <div class="demo-stat">
+              <span class="stat-name">Original Length</span>
+              <strong class="stat-num" id="demoOrigDur">14:20</strong>
+            </div>
+            <div class="demo-stat">
+              <span class="stat-name">Silences Detected</span>
+              <strong class="stat-num text-orange" id="demoSilenceCount">38 pauses</strong>
+            </div>
+            <div class="demo-stat">
+              <span class="stat-name">Clean Take</span>
+              <strong class="stat-num text-green" id="demoCleanDur">09:44</strong>
+            </div>
+            <div class="demo-stat">
+              <span class="stat-name">Time Saved</span>
+              <strong class="stat-num text-cyan" id="demoSavedPct">4m 36s (32.1%)</strong>
+            </div>
+          </div>
+
+          <!-- Interactive Timeline Track -->
+          <div class="demo-timeline-card">
+            <div class="timeline-legend-row">
+              <span class="legend-title">SURGICAL CUT STRIP</span>
+              <div class="legend-items">
+                <span class="legend-item"><span class="block-kept-legend"></span> Kept Speech</span>
+                <span class="legend-item"><span class="block-cut-legend"></span> Trimmed Dead-Air</span>
+              </div>
+            </div>
+
+            <!-- Animated Lane -->
+            <div class="timeline-strip" id="demoTimelineStrip">
+              <!-- Dynamically populated blocks -->
+            </div>
+          </div>
+
+          <!-- Interactive Preset Switcher -->
+          <div class="preset-switcher-box">
+            <div class="preset-header">
+              <span class="preset-title">SELECT CUT INTENSITY PRESET</span>
+              <span class="preset-badge" id="demoPresetPct">50% Density</span>
+            </div>
+            <div class="preset-btn-group">
+              <button class="preset-toggle-btn" data-preset="natural" id="btnPresetNatural">
+                <strong>Natural</strong>
+                <span>Relaxed pace, +140ms/+180ms padding</span>
+              </button>
+              <button class="preset-toggle-btn active" data-preset="compact" id="btnPresetCompact">
+                <strong>Compact (Default)</strong>
+                <span>Crisp YouTube tempo, +80ms/+120ms padding</span>
+              </button>
+              <button class="preset-toggle-btn" data-preset="super" id="btnPresetSuper">
+                <strong>Super</strong>
+                <span>Ultra-dense zero dead air, +30ms/+50ms padding</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="demo-action-bar">
+            <div class="demo-dest">
+              <span>Destination: <code>C:\Videos\cuts\recording_clean.mp4</code></span>
+            </div>
+            <button class="btn-demo-export" id="btnDemoExport">
+              <span>✂️ EXPORT CLEAN TAKE</span>
+              <small>Render speed: ~1.2s</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Features (Bento Grid) -->
+  <section class="features-section" id="features">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="section-tag">ENGINE ARCHITECTURE</span>
+        <h2 class="section-title">Built for Uncompromising Speed</h2>
+        <p class="section-desc">Why render for 20 minutes when you can stream-copy in 2 seconds?</p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Feature 1: Lossless Stream Copy -->
+        <div class="bento-card bento-wide">
+          <div class="card-icon-circle icon-orange">⚡</div>
+          <h3>Zero-Re-Encoding Stream Copy</h3>
+          <p>
+            Unlike video editors that decode and re-encode every single H.264/HEVC frame (introducing artifacts and consuming 100% CPU),
+            FastCut uses atomic <code>ffconcat -c copy</code> stream slicing. Your source video's original bitstream is preserved losslessly with zero quality loss.
+          </p>
+          <div class="metric-pill">
+            <span class="metric-val">100x</span>
+            <span class="metric-desc">Faster than conventional software exports</span>
+          </div>
+        </div>
+
+        <!-- Feature 2: DaVinci Resolve Integration -->
+        <div class="bento-card">
+          <div class="card-icon-circle icon-cyan">🎬</div>
+          <h3>DaVinci Resolve Sliced Timeline</h3>
+          <p>
+            Generates standard Final Cut Pro XML (<code>.fcpxml 1.9</code>). Press <kbd>Ctrl+Shift+I</kbd> in DaVinci Resolve, and your dialogue is immediately sliced into editable clips on Track 1.
+          </p>
+        </div>
+
+        <!-- Feature 3: Sub-2-Second Audio Pass -->
+        <div class="bento-card">
+          <div class="card-icon-circle icon-green">🎙️</div>
+          <h3>16kHz Mono Silence Scanner</h3>
+          <p>
+            FastCut drops video decoding overhead during the analysis pass, scanning an optimized 16kHz mono audio feed in memory. A 30-minute recording is scanned in ~1.5 seconds.
+          </p>
+        </div>
+
+        <!-- Feature 4: Three Presets -->
+        <div class="bento-card">
+          <div class="card-icon-circle icon-purple">🎛️</div>
+          <h3>Three Tuned Presets</h3>
+          <p>
+            Switch seamlessly between <strong>Natural</strong> (breath room), <strong>Compact</strong> (punchy YouTube pacing), and <strong>Super</strong> (lightning tech breakdowns).
+          </p>
+        </div>
+
+        <!-- Feature 5: 100% Private & Offline -->
+        <div class="bento-card bento-wide">
+          <div class="card-icon-circle icon-cyan">🔒</div>
+          <h3>100% Local, Private & Offline</h3>
+          <p>
+            No cloud uploads, no API quotas, no subscription lock-in. FastCut runs entirely on your local machine using Python, FastAPI, and FFmpeg. Your raw recordings never leave your hard drive.
+          </p>
+          <div class="metric-pill">
+            <span class="metric-val">0 B</span>
+            <span class="metric-desc">Telemetric data sent to cloud servers</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DaVinci Resolve Spotlight -->
+  <section class="davinci-spotlight" id="davinci">
+    <div class="section-container">
+      <div class="davinci-layout">
+        <div class="davinci-text">
+          <div class="pill-badge pill-cyan">DaVinci Resolve Ready</div>
+          <h2>The Perfect Assembly Tool for DaVinci Editors</h2>
+          <p>
+            Tired of manually pressing razor blade (<kbd>Ctrl+B</kbd>) and ripple-deleting 50 dead-air pauses before you can even begin color grading or audio mixing?
+          </p>
+          <ul class="davinci-check-list">
+            <li>
+              <strong>Physical Slices on Track 1:</strong> Each dialogue take is an independent clip on the spine.
+            </li>
+            <li>
+              <strong>Preserved Handles:</strong> Every slice retains its underlying source media pointers for easy trimming.
+            </li>
+            <li>
+              <strong>Free & Studio Version Compatible:</strong> Standard FCPXML 1.9 imports flawlessly into free DaVinci Resolve 18/19 and Studio.
+            </li>
+          </ul>
+        </div>
+        <div class="davinci-visual">
+          <div class="timeline-preview-box">
+            <div class="tl-header">
+              <span>Track 1 [A1/V1]: Dialogue Cuts</span>
+              <span class="tl-badge">FCPXML 1.9</span>
+            </div>
+            <div class="tl-clips-track">
+              <div class="tl-clip" style="width: 22%;">Take 001</div>
+              <div class="tl-clip" style="width: 18%;">Take 002</div>
+              <div class="tl-clip" style="width: 26%;">Take 003</div>
+              <div class="tl-clip" style="width: 24%;">Take 004</div>
+            </div>
+            <div class="tl-caption">
+              ⚡ Pauses trimmed out. Ready for color grading & audio sweetening in 1 click.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison Table -->
+  <section class="comparison-section" id="comparison">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="section-tag">HONEST COMPARISON</span>
+        <h2 class="section-title">How FastCut Compares</h2>
+        <p class="section-desc">Why creators are replacing slow cloud tools with FastCut.</p>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="highlight-col">FastCut</th>
+              <th>Cloud Cutters</th>
+              <th>Manual Timeline Editing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Price</strong></td>
+              <td class="highlight-col"><span class="badge-free">100% Free & Open Source</span></td>
+              <td>$20 – $40 / month</td>
+              <td>Free (but costs hours of time)</td>
+            </tr>
+            <tr>
+              <td><strong>Render Speed</strong></td>
+              <td class="highlight-col"><strong class="text-green">~1–3 seconds</strong></td>
+              <td>5–15 minutes (upload + render)</td>
+              <td>Manual scrubbing (~45 mins)</td>
+            </tr>
+            <tr>
+              <td><strong>Video Quality</strong></td>
+              <td class="highlight-col"><strong class="text-cyan">Lossless (Bit-for-Bit Copy)</strong></td>
+              <td>Re-encoded (compression loss)</td>
+              <td>Lossless until export</td>
+            </tr>
+            <tr>
+              <td><strong>Privacy & Security</strong></td>
+              <td class="highlight-col">100% Offline & Local</td>
+              <td>Uploaded to remote cloud</td>
+              <td>100% Local</td>
+            </tr>
+            <tr>
+              <td><strong>DaVinci Resolve XML</strong></td>
+              <td class="highlight-col"><span class="check-mark">✓ Yes (FCPXML 1.9)</span></td>
+              <td>Limited or Paid add-on</td>
+              <td>Native</td>
+            </tr>
+            <tr>
+              <td><strong>File Size Limits</strong></td>
+              <td class="highlight-col">None (Unlimited)</td>
+              <td>2GB – 5GB caps</td>
+              <td>None</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Creator Support & Buy Me a Coffee -->
+  <section class="creator-section">
+    <div class="section-container">
+      <div class="creator-card">
+        <div class="creator-content">
+          <div class="coffee-icon-float">☕</div>
+          <h2>Made with ❤️ by Vassity</h2>
+          <p>
+            FastCut is a free gift to the creator and video editing community. No paywalls, no subscriptions, no ads.
+            If FastCut saves you hours on your videos, consider supporting future development by buying me a coffee!
+          </p>
+          <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-coffee-big">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20.216 6.415l-.132-.666c-.119-.597-.384-1.144-.775-1.583-.787-.885-1.932-1.378-3.14-1.354H4.512C2.025 2.812 0 4.837 0 7.324v4.364c0 2.213 1.604 4.056 3.766 4.382 1.344 2.062 3.659 3.42 6.324 3.513v1.607H6.554a1.077 1.077 0 1 0 0 2.155h10.892a1.077 1.077 0 1 0 0-2.155h-3.536v-1.607c2.665-.093 4.98-1.451 6.324-3.513 2.162-.326 3.766-2.169 3.766-4.382V7.324c0-.312-.027-.618-.084-.909zM18 11.688c0 1.25-.924 2.288-2.146 2.457V5.008h.356c.71-.014 1.383.275 1.844.793.228.257.383.576.452.925.064.329.094.664.094 1.002v3.96z"/>
+            </svg>
+            <span>Support Vassity on Buy Me a Coffee</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download & Quick Start -->
+  <section class="download-section" id="download">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="section-tag">GET STARTED</span>
+        <h2 class="section-title">Download FastCut Today</h2>
+        <p class="section-desc">Free forever under the MIT License.</p>
+      </div>
+
+      <div class="download-grid">
+        <div class="download-card highlight-card">
+          <div class="card-badge">RECOMMENDED</div>
+          <h3>Windows Desktop App</h3>
+          <p>Download the standalone Windows release or clone repository directly.</p>
+          <div class="card-features">
+            <span>✓ Microsoft Edge WebView2 GUI</span>
+            <span>✓ Native drag-and-drop</span>
+            <span>✓ Zero installer bloat</span>
+          </div>
+          <a href="https://github.com/vassity/fastcut/releases" target="_blank" rel="noopener noreferrer" class="btn-card-action">
+            Download Release (.exe)
+          </a>
+        </div>
+
+        <div class="download-card">
+          <div class="card-badge badge-gray">DEVELOPERS</div>
+          <h3>Run from Python Source</h3>
+          <p>Clone the open-source repository and customize the engine.</p>
+          <div class="code-snippet-box">
+            <code>git clone https://github.com/vassity/fastcut.git</code>
+            <code>pip install -r requirements.txt</code>
+            <code>python launch.py</code>
+          </div>
+          <a href="https://github.com/vassity/fastcut" target="_blank" rel="noopener noreferrer" class="btn-card-action btn-outline">
+            View Source Code
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section class="faq-section" id="faq">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="section-tag">QUESTIONS & ANSWERS</span>
+        <h2 class="section-title">Frequently Asked Questions</h2>
+      </div>
+
+      <div class="faq-accordion">
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>Is FastCut truly 100% free?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>Yes! FastCut is 100% free and open-source under the MIT License. There are no paywalls, hidden limits, watermarks, or paid tiers. It is created by Vassity as a community tool.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>How does it cut video in 2 seconds without re-encoding?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>FastCut uses FFmpeg's stream-copy protocol (<code>-c copy</code> via <code>ffconcat</code>). It mathematically splits container streams at audio/video boundaries without decoding and re-compressing frames. If a container timestamp forbids stream copy, FastCut automatically falls back to hardware NVENC acceleration.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>Which file formats are supported?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>FastCut supports MP4, MOV, MKV, WebM, AVI, WAV, MP3, M4A, FLAC, and AAC. It works with both video files and audio-only podcasts or voiceovers.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>How do I import into DaVinci Resolve?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>When you export a clean take, FastCut automatically produces an FCPXML file (<code>.fcpxml</code>). In DaVinci Resolve, simply go to <strong>File > Import > Timeline...</strong> (or press <kbd>Ctrl+Shift+I</kbd>) and select the XML file. All your dialogue cuts appear on Track 1.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-container">
+      <div class="footer-left">
+        <div class="footer-brand">
+          <span class="brand-name">FastCut</span>
+          <span class="brand-copy">Free & Open-Source Silence Cutter</span>
+        </div>
+        <p class="footer-tagline">Made with ❤️ by <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer">Vassity</a>.</p>
+      </div>
+
+      <div class="footer-right">
+        <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a href="https://github.com/vassity/fastcut" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/vassity/fastcut/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
