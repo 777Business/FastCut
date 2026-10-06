@@ -15,7 +15,8 @@ let appConfig = {
   recordings_dir: "",
   export_dir: "",
   default_intensity: "compact",
-  davinci_export_timeline: true
+  davinci_export_timeline: true,
+  premiere_export_timeline: true
 };
 
 const PRESET_CONFIGS = {
@@ -50,6 +51,7 @@ const presetDesc = document.getElementById('presetDesc');
 const segmentBtns = document.querySelectorAll('.segment-btn');
 
 const chkAutoCuts = document.getElementById('chkAutoCuts');
+const chkPremiereXml = document.getElementById('chkPremiereXml');
 
 const lblExportDir = document.getElementById('lblExportDir');
 const btnChangeExportDir = document.getElementById('btnChangeExportDir');
@@ -66,6 +68,9 @@ const successCard = document.getElementById('successCard');
 const successDetails = document.getElementById('successDetails');
 const btnOpenFolder = document.getElementById('btnOpenFolder');
 const btnLaunchDaVinci = document.getElementById('btnLaunchDaVinci');
+const btnLaunchPremiere = document.getElementById('btnLaunchPremiere');
+const btnStartNewCut = document.getElementById('btnStartNewCut');
+const btnHeaderReset = document.getElementById('btnHeaderReset');
 const statusText = document.getElementById('statusText');
 
 // Buy Me a Coffee link
@@ -107,6 +112,9 @@ async function fetchConfig() {
       }
       if (chkAutoCuts && appConfig.davinci_export_timeline !== undefined) {
         chkAutoCuts.checked = appConfig.davinci_export_timeline;
+      }
+      if (chkPremiereXml && appConfig.premiere_export_timeline !== undefined) {
+        chkPremiereXml.checked = appConfig.premiere_export_timeline;
       }
     }
   } catch (err) {
@@ -273,7 +281,8 @@ function setupEventListeners() {
       const payload = {
         export_dir: txtExportDir.value.trim(),
         default_intensity: currentPreset,
-        davinci_export_timeline: chkAutoCuts ? chkAutoCuts.checked : true
+        davinci_export_timeline: chkAutoCuts ? chkAutoCuts.checked : true,
+        premiere_export_timeline: chkPremiereXml ? chkPremiereXml.checked : true
       };
       const res = await fetch('/api/config', {
         method: 'POST',
@@ -371,6 +380,45 @@ function setupEventListeners() {
     });
   }
 
+  // Launch Adobe Premiere Pro button
+  if (btnLaunchPremiere) {
+    btnLaunchPremiere.addEventListener('click', async () => {
+      const targetXml = lastExportResult ? lastExportResult.premiere_xml : "";
+      try {
+        if (statusText) statusText.textContent = "Opening Adobe Premiere Pro & revealing timeline...";
+        let res;
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.open_premiere) {
+          res = await window.pywebview.api.open_premiere(targetXml || "");
+        } else {
+          const resp = await fetch('/api/premiere/open', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ xml_path: targetXml || "" })
+          });
+          res = await resp.json();
+        }
+        if (res && res.status === 'success') {
+          if (statusText) statusText.textContent = `✓ ${res.message || "Premiere Pro timeline XML ready! Import via File > Import (Ctrl+I)."}`;
+        }
+      } catch (e) {
+        if (statusText) statusText.textContent = `⚠️ Error: ${e.message}`;
+      }
+    });
+  }
+
+  // Start New Cut / Reset Project buttons
+  if (btnStartNewCut) {
+    btnStartNewCut.addEventListener('click', () => {
+      resetToFileInput();
+    });
+  }
+
+  if (btnHeaderReset) {
+    btnHeaderReset.addEventListener('click', () => {
+      resetToFileInput();
+    });
+  }
+
   // Intensity presets
   segmentBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -428,14 +476,55 @@ async function handleFileUpload(file) {
 
 function resetToFileInput() {
   currentFilePath = null;
+  currentDuration = 0;
   analysisData = null;
   clientAnalysisCache = {};
+  lastExportResult = null;
+  isAnalyzing = false;
+  isExporting = false;
+
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  // Clear file input so the same file can be selected again
+  if (fileInput) fileInput.value = '';
+
+  // Switch cards
   emptyState.style.display = 'flex';
   fileLoadedCard.style.display = 'none';
   successCard.style.display = 'none';
+  if (progressContainer) progressContainer.style.display = 'none';
+
+  // Clear timeline lanes
+  if (videoLane) videoLane.replaceChildren();
+  if (audioLane) audioLane.replaceChildren();
+
+  // Reset stats labels
+  if (lblOriginalDur) lblOriginalDur.textContent = '0:00';
+  if (lblCleanDur) lblCleanDur.textContent = '0:00';
+  if (lblSilenceCount) lblSilenceCount.textContent = '0 cuts';
+  if (lblTimeSaved) lblTimeSaved.textContent = '0.0s (0%)';
+  if (lblFileName) lblFileName.textContent = '';
+  if (lblStreamInfo) lblStreamInfo.textContent = '';
+
+  // Reset progress indicators
+  if (progressBarFill) progressBarFill.style.width = '0%';
+  if (progressPct) progressPct.textContent = '0%';
+  if (progressMsg) progressMsg.textContent = 'Processing...';
+
+  // Hide NLE buttons
+  if (btnLaunchDaVinci) btnLaunchDaVinci.style.display = 'none';
+  if (btnLaunchPremiere) btnLaunchPremiere.style.display = 'none';
+
+  // Reset main action button and status
   btnMainExport.disabled = true;
   btnMainExport.innerHTML = '✂️ EXPORT CLEAN TAKE';
   statusText.textContent = 'Drop video or audio file to start';
+
+  // Reset background job on server
+  fetch('/api/reset-job', { method: 'POST' }).catch(() => {});
 }
 
 function loadFile(filePath, label, meta) {
@@ -598,7 +687,8 @@ async function startSingleExport() {
         auto_thresh: true,
         output_dir: appConfig.export_dir || null,
         keep_ranges: analysisData.keep_ranges,
-        export_davinci: chkAutoCuts ? chkAutoCuts.checked : true
+        export_davinci: chkAutoCuts ? chkAutoCuts.checked : true,
+        export_premiere: chkPremiereXml ? chkPremiereXml.checked : true
       })
     });
 
@@ -673,5 +763,12 @@ function onExportComplete(result) {
     successDetails.innerHTML += `<br>🎬 <strong>DaVinci Resolve Sliced Timeline (.fcpxml) ready!</strong>`;
   } else if (btnLaunchDaVinci) {
     btnLaunchDaVinci.style.display = 'none';
+  }
+
+  if (result.premiere_xml && btnLaunchPremiere) {
+    btnLaunchPremiere.style.display = 'inline-block';
+    successDetails.innerHTML += `<br>🎞️ <strong>Adobe Premiere Pro Sliced Timeline (.xml) ready!</strong>`;
+  } else if (btnLaunchPremiere) {
+    btnLaunchPremiere.style.display = 'none';
   }
 }

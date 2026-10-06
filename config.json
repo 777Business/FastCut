@@ -2,5 +2,6 @@
   "recordings_dir": "",
   "export_dir": "",
   "default_intensity": "compact",
-  "davinci_export_timeline": true
+  "davinci_export_timeline": true,
+  "premiere_export_timeline": true
 }

@@ -32,7 +32,8 @@ hidden_imports = [
     "clr",
     "pythonnet",
     "tkinter",
-    "tkinter.filedialog"
+    "tkinter.filedialog",
+    "premiere_xml_builder"
 ]
 
 excludes = [

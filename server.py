@@ -45,15 +45,17 @@ else:
 if str(BUNDLE_DIR) not in sys.path:
     sys.path.insert(0, str(BUNDLE_DIR))
 
-# Sliced FCPXML Builder
+# Sliced FCPXML & Premiere XML Builders
 from fcpxml_builder import build_sliced_fcpxml
+from premiere_xml_builder import build_premiere_xml
 
 CONFIG_FILE = APP_DIR / "config.json"
 DEFAULT_CONFIG = {
     "recordings_dir": "",
     "export_dir": "",
     "default_intensity": "compact",
-    "davinci_export_timeline": True
+    "davinci_export_timeline": True,
+    "premiere_export_timeline": True
 }
 
 def load_config() -> Dict[str, Any]:
@@ -147,9 +149,13 @@ class ExportRequest(BaseModel):
     output_dir: Optional[str] = None
     keep_ranges: Optional[List[Dict[str, float]]] = None
     export_davinci: bool = True
+    export_premiere: bool = True
 
 class OpenDavinciRequest(BaseModel):
     fcpxml_path: str
+
+class OpenPremiereRequest(BaseModel):
+    xml_path: str
 
 class OpenLocationRequest(BaseModel):
     file_path: Optional[str] = None
@@ -160,6 +166,7 @@ class ConfigUpdateRequest(BaseModel):
     export_dir: Optional[str] = None
     default_intensity: Optional[str] = None
     davinci_export_timeline: Optional[bool] = None
+    premiere_export_timeline: Optional[bool] = None
 
 def is_audio_file(path: Path) -> bool:
     audio_extensions = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".wma", ".aiff"}
@@ -430,6 +437,7 @@ def export_cut_video_direct(
     target_dir: Optional[Path] = None,
     keep_ranges: Optional[List[Dict[str, float]]] = None,
     export_davinci: bool = True,
+    export_premiere: bool = True,
     progress_callback = None
 ) -> Dict[str, Any]:
     video_path = Path(video_path).resolve()
@@ -462,6 +470,7 @@ def export_cut_video_direct(
     out_ext = video_path.suffix.lower() if is_audio else ".mp4"
     out_clean = out_dir / f"{video_path.stem}_{intensity}_clean{out_ext}"
     out_xml = out_dir / f"{video_path.stem}_{intensity}_resolve.fcpxml"
+    out_premiere_xml = out_dir / f"{video_path.stem}_{intensity}_premiere.xml"
     out_json = out_dir / f"{video_path.stem}_{intensity}_cutlist.json"
 
     creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
@@ -610,7 +619,7 @@ def export_cut_video_direct(
     # Build DaVinci Resolve Sliced FCPXML Timeline (Track 1 sliced, no markers, no track 2)
     xml_generated = None
     if export_davinci:
-        if progress_callback: progress_callback(95, "Generating DaVinci Resolve sliced timeline...")
+        if progress_callback: progress_callback(93, "Generating DaVinci Resolve sliced timeline...")
         clean_fps = int(round(src_meta.get("fps", 60))) if src_meta.get("fps") else 60
         build_sliced_fcpxml(
             video_path=video_path,
@@ -624,6 +633,23 @@ def export_cut_video_direct(
         )
         xml_generated = str(out_xml.resolve())
 
+    # Build Adobe Premiere Pro Sliced XML Timeline (Track 1 sliced, no markers, no track 2)
+    premiere_generated = None
+    if export_premiere:
+        if progress_callback: progress_callback(96, "Generating Adobe Premiere Pro sliced timeline...")
+        clean_fps = int(round(src_meta.get("fps", 60))) if src_meta.get("fps") else 60
+        build_premiere_xml(
+            video_path=video_path,
+            keep_ranges=keep_ranges,
+            out_xml_path=out_premiere_xml,
+            fps=clean_fps,
+            width=src_meta.get("width", 1920),
+            height=src_meta.get("height", 1080),
+            total_source_duration=total_dur,
+            is_audio_only=is_audio
+        )
+        premiere_generated = str(out_premiere_xml.resolve())
+
     # Save Cutlist JSON
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump({
@@ -631,6 +657,7 @@ def export_cut_video_direct(
             "intensity": intensity,
             "clean_file": str(out_clean.resolve()),
             "resolve_fcpxml": xml_generated,
+            "premiere_xml": premiere_generated,
             "total_duration": total_dur,
             "clean_duration": clean_dur,
             "keep_ranges": keep_ranges
@@ -643,6 +670,7 @@ def export_cut_video_direct(
         "clean_file": str(out_clean.resolve()),
         "clean_mp4": str(out_clean.resolve()),
         "resolve_fcpxml": xml_generated,
+        "premiere_xml": premiere_generated,
         "cutlist_json": str(out_json.resolve()),
         "clean_duration_sec": clean_dur,
         "total_duration_sec": total_dur,
@@ -672,6 +700,7 @@ def execute_export_job(p: Path, req: ExportRequest):
             target_dir=target_dir,
             keep_ranges=req.keep_ranges,
             export_davinci=req.export_davinci,
+            export_premiere=req.export_premiere,
             progress_callback=update_cb
         )
 
@@ -702,6 +731,8 @@ def set_config_endpoint(req: ConfigUpdateRequest):
         update_data["default_intensity"] = req.default_intensity
     if req.davinci_export_timeline is not None:
         update_data["davinci_export_timeline"] = req.davinci_export_timeline
+    if req.premiere_export_timeline is not None:
+        update_data["premiere_export_timeline"] = req.premiere_export_timeline
     return save_config(update_data)
 
 @app.post("/api/browse-folder")
@@ -853,6 +884,53 @@ def open_davinci(req: OpenDavinciRequest):
         return {"status": "success", "message": msg}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+@app.post("/api/premiere/open")
+def open_premiere(req: OpenPremiereRequest):
+    try:
+        xml_p = Path(req.xml_path).resolve() if req.xml_path else None
+        
+        # Standard Adobe Premiere Pro install candidates
+        premiere_candidates = [
+            Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2026\Adobe Premiere Pro.exe"),
+            Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2025\Adobe Premiere Pro.exe"),
+            Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2024\Adobe Premiere Pro.exe"),
+            Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2023\Adobe Premiere Pro.exe"),
+            Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2022\Adobe Premiere Pro.exe"),
+            Path(r"C:\Program Files\Adobe\Adobe Premiere Pro CC\Adobe Premiere Pro.exe"),
+        ]
+        adobe_dir = Path(r"C:\Program Files\Adobe")
+        if adobe_dir.exists():
+            for p in adobe_dir.glob("**/Adobe Premiere Pro.exe"):
+                if p not in premiere_candidates:
+                    premiere_candidates.append(p)
+                    
+        premiere_bin = next((c for c in premiere_candidates if c.exists()), None)
+        
+        if premiere_bin:
+            task_check = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Adobe Premiere Pro.exe"], capture_output=True, text=True)
+            if "Adobe Premiere Pro.exe" not in task_check.stdout:
+                subprocess.Popen([str(premiere_bin)])
+        
+        if xml_p and xml_p.exists():
+            subprocess.Popen(["explorer.exe", f"/select,{str(xml_p)}"])
+            msg = "Premiere Pro XML ready! In Premiere Pro, choose File > Import (Ctrl+I) to import this sequence."
+        else:
+            open_folder("cuts")
+            msg = "Export folder opened. In Premiere Pro, choose File > Import to import the sequence."
+            
+        return {"status": "success", "message": msg}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/reset-job")
+def reset_job():
+    global ACTIVE_JOB
+    ACTIVE_JOB["status"] = "idle"
+    ACTIVE_JOB["progress"] = 0
+    ACTIVE_JOB["message"] = "Ready"
+    ACTIVE_JOB["result"] = None
+    return {"status": "success"}
 
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest):

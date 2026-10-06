@@ -21,7 +21,9 @@ Unlike conventional video editors that force hours of slow re-encoding, FastCut 
 
 - **⚡ Instant Silence Detection**: Fast audio-only scan (16kHz mono `silencedetect`) analyzes 15+ minute media files in ~1–2 seconds.
 - **💎 Zero Re-Encoding Quality Loss**: Lossless `ffconcat` stream copy exports clean videos at maximum disk speed without rendering lag or pixel loss.
-- **🎬 DaVinci Resolve Sliced Timeline**: Generates standard Apple FCPXML 1.9 timelines with dead air physically trimmed on Track 1, ready for 1-click import (`Ctrl+Shift+I`) into DaVinci Resolve, Final Cut Pro, or Adobe Premiere.
+- **🎬 DaVinci Resolve Sliced Timeline**: Generates standard Apple FCPXML 1.9 timelines with dead air physically trimmed on Track 1, ready for 1-click import (`Ctrl+Shift+I`) into DaVinci Resolve.
+- **🎞️ Adobe Premiere Pro Sliced Timeline**: Generates standard Final Cut Pro 7 / Premiere XML (`xmeml v4`) with native video and audio tracks, ready for instant import (`Ctrl+I`) into Adobe Premiere Pro.
+- **🔄 Instant Project Reset**: Start a new cut project at any time with a single click (`🔄 Start New Cut` or header reset button) without restarting the application.
 - **🎛️ Three Precision Presets**:
   - **Natural** (`25%` compactness): +140ms pre-speech / +180ms post-speech padding for natural breath and relaxed flow.
   - **Compact (Default)** (`50%` compactness): +80ms pre-speech / +120ms post-speech padding for punchy YouTube and tutorial pacing.
@@ -82,6 +84,16 @@ The output executable will be created in `dist\FastCut\FastCut.exe`.
 4. In the success card, click **🎬 Open in DaVinci Resolve** (or reveal the generated `.fcpxml`).
 5. In DaVinci Resolve, press `Ctrl + Shift + I` (or `File > Import > Timeline...`) and select the `.fcpxml` file.
 6. Your timeline opens with all pauses trimmed into clean, editable clips on Track 1!
+
+---
+
+## 🎞️ Adobe Premiere Pro Workflow
+
+1. Drop your recording into **FastCut**.
+2. Click **EXPORT CLEAN TAKE** (with *Generate Adobe Premiere Pro Timeline* checked).
+3. In the success card, click **🎞️ Open in Premiere** (or click the path link).
+4. In Premiere Pro, press `Ctrl + I` (`File > Import...`) and select the generated `_premiere.xml` file.
+5. Double-click the imported sequence. Your timeline opens with all sliced dialogue clips perfectly synchronized with dual audio channels!
 
 ---
 

@@ -138,6 +138,7 @@ body.dark-theme {
   transition: all 0.15s ease;
 }
 .win-btn:hover { background: #262933; color: #fff; }
+.win-btn.btn-reset-header:hover { background: rgba(255, 122, 0, 0.2); color: var(--accent-orange); }
 .win-btn.win-close:hover { background: #e81123; color: #fff; }
 
 /* Main Utility Container */
@@ -662,6 +663,28 @@ body.dark-theme {
 }
 .btn-tiny.btn-resolve:hover {
   background: #4a2774;
+}
+
+.btn-tiny.btn-premiere {
+  background: #251240;
+  border-color: #5d2b99;
+  color: #d8b4fe;
+}
+.btn-tiny.btn-premiere:hover {
+  background: #361a5c;
+  border-color: #7b3bcc;
+}
+
+.btn-tiny.btn-reset-project {
+  background: rgba(255, 122, 0, 0.12);
+  border-color: rgba(255, 122, 0, 0.4);
+  color: #ff9d3b;
+  margin-left: auto;
+}
+.btn-tiny.btn-reset-project:hover {
+  background: rgba(255, 122, 0, 0.25);
+  border-color: var(--accent-orange);
+  color: #fff;
 }
 
 /* Bottom Status Bar */

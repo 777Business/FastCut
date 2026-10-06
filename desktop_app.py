@@ -121,6 +121,38 @@ class DesktopAPI:
         except Exception as e:
             return {"status": "error", "message": str(e)}
 
+    def open_premiere(self, xml_path=""):
+        try:
+            premiere_candidates = [
+                Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2026\Adobe Premiere Pro.exe"),
+                Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2025\Adobe Premiere Pro.exe"),
+                Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2024\Adobe Premiere Pro.exe"),
+                Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2023\Adobe Premiere Pro.exe"),
+                Path(r"C:\Program Files\Adobe\Adobe Premiere Pro 2022\Adobe Premiere Pro.exe"),
+                Path(r"C:\Program Files\Adobe\Adobe Premiere Pro CC\Adobe Premiere Pro.exe"),
+            ]
+            adobe_dir = Path(r"C:\Program Files\Adobe")
+            if adobe_dir.exists():
+                for p in adobe_dir.glob("**/Adobe Premiere Pro.exe"):
+                    if p not in premiere_candidates:
+                        premiere_candidates.append(p)
+
+            premiere_bin = next((c for c in premiere_candidates if c.exists()), None)
+            if premiere_bin:
+                task_check = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Adobe Premiere Pro.exe"], capture_output=True, text=True)
+                if "Adobe Premiere Pro.exe" not in task_check.stdout:
+                    subprocess.Popen([str(premiere_bin)])
+
+            if xml_path and Path(xml_path).exists():
+                subprocess.Popen(["explorer.exe", f"/select,{str(Path(xml_path).resolve())}"])
+            else:
+                self.open_folder("cuts")
+
+            msg = "Premiere Pro XML ready! In Premiere Pro, choose File > Import to import this sequence."
+            return {"status": "success", "message": msg}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
 
 def is_port_open(host, port):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:

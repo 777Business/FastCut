@@ -35,6 +35,7 @@
         </svg>
         <span>Buy Me a Coffee</span>
       </a>
+      <button class="win-btn btn-reset-header" id="btnHeaderReset" title="Start New Cut / Reset Project">🔄</button>
       <button class="win-btn btn-settings" id="btnOpenSettings" title="Settings">⚙️</button>
       <button class="win-btn" id="btnWinMin" title="Minimize">−</button>
       <button class="win-btn" id="btnWinMax" title="Maximize">□</button>
@@ -70,7 +71,7 @@
             <span class="media-type-badge" id="lblStreamInfo">1080p 60fps</span>
             <span class="file-title-text" id="lblFileName">recording.mp4</span>
           </div>
-          <button class="btn-clear-file" id="btnClearFile" title="Load a different file">Change File</button>
+          <button class="btn-clear-file" id="btnClearFile" title="Start a new cut project or load a different file">🔄 New Cut / Change File</button>
         </div>
 
         <div class="file-card-stats-grid">
@@ -120,16 +121,20 @@
       <p class="preset-description" id="presetDesc">Crisp tutorial pace, tight pauses (+80ms/+120ms padding)</p>
     </div>
 
-    <!-- 2.5 DAVINCI RESOLVE TIMELINE EXPORT -->
+    <!-- 2.5 NLE TIMELINE EXPORT (DAVINCI RESOLVE & PREMIERE PRO) -->
     <div class="control-box davinci-panel">
       <div class="label-with-val">
-        <label class="section-label">🎬 DAVINCI RESOLVE TIMELINE EXPORT</label>
-        <span class="intensity-pct text-cyan" style="color:#00e5ff; background:rgba(0,229,255,0.12);">FCPXML 1.9</span>
+        <label class="section-label">🎬 TIMELINE EXPORT (DAVINCI RESOLVE &amp; PREMIERE PRO)</label>
+        <span class="intensity-pct text-cyan" style="color:#00e5ff; background:rgba(0,229,255,0.12);">FCPXML &amp; XML</span>
       </div>
       <div class="feature-toggles-grid">
         <label class="feature-checkbox-label">
           <input type="checkbox" id="chkAutoCuts" checked>
-          <span><strong>✂️ Sliced Audio &amp; Video (Track 1)</strong>: Physically trims pauses into editable clips</span>
+          <span><strong>✂️ DaVinci Resolve Timeline (.fcpxml)</strong>: Physically trims dead-air on Track 1</span>
+        </label>
+        <label class="feature-checkbox-label">
+          <input type="checkbox" id="chkPremiereXml" checked>
+          <span><strong>🎞️ Adobe Premiere Pro Timeline (.xml)</strong>: Standard sequence ready for File &gt; Import</span>
         </label>
       </div>
     </div>
@@ -176,8 +181,10 @@
         </div>
         <p id="successDetails">Video cut losslessly in seconds.</p>
         <div class="success-actions">
-          <button class="btn-tiny btn-resolve" id="btnLaunchDaVinci" style="display: none;">🎬 Open in DaVinci Resolve</button>
-          <button class="btn-tiny" id="btnOpenFolder">📂 Open Export Folder</button>
+          <button class="btn-tiny btn-resolve" id="btnLaunchDaVinci" style="display: none;">🎬 Open in DaVinci</button>
+          <button class="btn-tiny btn-premiere" id="btnLaunchPremiere" style="display: none;">🎞️ Open in Premiere</button>
+          <button class="btn-tiny" id="btnOpenFolder">📂 Open Folder</button>
+          <button class="btn-tiny btn-reset-project" id="btnStartNewCut" title="Start a fresh cut project">🔄 Start New Cut</button>
         </div>
       </div>
     </div>
