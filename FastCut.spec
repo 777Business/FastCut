@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 block_cipher = None
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(SPECPATH) if 'SPECPATH' in locals() else Path(__file__).resolve().parent
 
 added_files = [
     (str(BASE_DIR / "static"), "static"),
