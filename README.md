@@ -1,105 +1,152 @@
-# ⚡ FastCut
+<div align="center">
+  <img src="assets/banner.png" alt="FastCut — Lossless Silence & AI Repetition Cutter" width="100%" />
 
-**Free & Open-Source Lossless Silence & Dead-Air Video Cutter**  
-*Made with ❤️ by [Vassity](https://buymeacoffee.com/vassity)*
+  <br />
+  <br />
 
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Donate-orange.svg?style=flat-square&logo=buy-me-a-coffee)](https://buymeacoffee.com/vassity)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6.svg?style=flat-square&logo=windows)](https://github.com/)
+  <h1>⚡ FastCut</h1>
+  <p>
+    <strong>High-speed, lossless silence removal, AI repetition pruning, and NLE timeline export.</strong><br />
+    Turn raw 30-minute recordings into tight, ready-to-edit timelines in seconds — with zero re-encoding quality loss.
+  </p>
+
+  <p>
+    <a href="https://github.com/777Business/FastCut/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" />
+    <img src="https://img.shields.io/badge/FFmpeg-Lossless%20Copy-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg" />
+    <img src="https://img.shields.io/badge/MCP-Ready-ff7a00?style=for-the-badge" alt="MCP Ready" />
+    <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey?style=for-the-badge" alt="Windows and Linux" />
+  </p>
+
+  <p>
+    <a href="#-features">Features</a> •
+    <a href="#-quick-start">Quick Start</a> •
+    <a href="#-nle-workflows">NLE Workflows</a> •
+    <a href="#-mcp-server-ai-agents">MCP Server</a> •
+    <a href="#-building-from-source">Build</a>
+  </p>
+</div>
 
 ---
 
-## 🚀 Overview
+<div align="center">
+  <img src="assets/ui-preview.png" alt="FastCut Studio Interface" width="92%" />
+  <br />
+  <sub><b>FastCut Studio UI</b> — Drag-and-drop media, intensity presets, AI speech pruning, and multi-editor timeline export.</sub>
+</div>
 
-**FastCut** is a lightweight, high-performance desktop application designed for lightning-fast, lossless removal of pauses, dead-air, and silences in videos and podcasts.
+---
 
-Unlike conventional video editors that force hours of slow re-encoding, FastCut uses direct stream-copy slicing (`-c copy`) to trim silences in **seconds** with **zero quality degradation**.
+## 🚀 Why FastCut?
+
+Traditional video editors force you to manually scrub waveforms or wait through slow re-encodes just to remove dead air. **FastCut** analyzes 16kHz mono audio via FFmpeg in ~1–2 seconds and exports:
+
+- **Lossless stream-copied video (`-c copy`)** at disk speed with zero quality degradation, or
+- **Native sliced timelines** directly for **FilmCraft**, **DaVinci Resolve**, and **Adobe Premiere Pro** — so your editor opens with every pause already trimmed into clean clips.
 
 ---
 
 ## ✨ Features
 
-- **⚡ Instant Silence Detection**: Fast audio-only scan (16kHz mono `silencedetect`) analyzes 15+ minute media files in ~1–2 seconds.
-- **💎 Zero Re-Encoding Quality Loss**: Lossless `ffconcat` stream copy exports clean videos at maximum disk speed without rendering lag or pixel loss.
-- **🎬 DaVinci Resolve Sliced Timeline**: Generates standard Apple FCPXML 1.9 timelines with dead air physically trimmed on Track 1, ready for 1-click import (`Ctrl+Shift+I`) into DaVinci Resolve.
-- **🎞️ Adobe Premiere Pro Sliced Timeline**: Generates standard Final Cut Pro 7 / Premiere XML (`xmeml v4`) with native video and audio tracks, ready for instant import (`Ctrl+I`) into Adobe Premiere Pro.
-- **🔄 Instant Project Reset**: Start a new cut project at any time with a single click (`🔄 Start New Cut` or header reset button) without restarting the application.
-- **🎛️ Three Precision Presets**:
-  - **Natural** (`25%` compactness): +140ms pre-speech / +180ms post-speech padding for natural breath and relaxed flow.
-  - **Compact (Default)** (`50%` compactness): +80ms pre-speech / +120ms post-speech padding for punchy YouTube and tutorial pacing.
-  - **Super** (`100%` compactness): +30ms pre-speech / +50ms post-speech padding for ultra-dense, rapid breakdowns.
-- **📂 Universal & Portable**: Zero hardcoded personal paths. You choose your own export folder, or simply save cuts right next to your source video.
-- **🖱️ Drag-and-Drop Workflow**: Drop any `.mp4`, `.mov`, `.mkv`, `.webm`, `.wav`, or `.mp3` file directly onto the window or `.exe`.
-- **💻 Native Desktop Window**: Built with Microsoft Edge WebView2 for a sleek, borderless desktop experience without browser tabs or terminals.
-- **🤖 Model Context Protocol (MCP) Ready**: Built-in MCP server (`mcp_server.py`) allows AI agents and IDEs to analyze and cut videos automatically.
+| Feature | Description |
+| :--- | :--- |
+| **⚡ Instant Silence Detection** | Fast 16kHz mono `silencedetect` pass analyzes 15+ minute recordings in ~1–2 seconds. |
+| **💎 Lossless Stream Copy** | Uses `ffconcat` with `-c copy` for zero re-encoding lag and zero pixel loss. |
+| **🧠 AI Repetition & Filler Pruning** | Optional Whisper-powered (`large-v3` CUDA with CPU fallback) detection for repeated takes, filler words, and bad words. |
+| **🎬 Multi-Editor Timeline Export** | Exports **FilmCraft** (`.fcproj`), **DaVinci Resolve** (`.fcpxml` 1.9), and **Adobe Premiere Pro** (`xmeml v4` `.xml`). |
+| **🎛️ Three Precision Presets** | **Natural** (+140ms / +180ms), **Compact** (+80ms / +120ms), and **Super** (+30ms / +50ms) padding. |
+| **🤖 Built-in MCP Server** | Expose `analyze_video`, `scan_semantic`, `cut_video`, and editor integration to AI coding/editing agents via `mcp_server.py`. |
+| **🖱️ Borderless Desktop App** | Runs as a sleek native desktop window (WebView2 / PyWebView) or headless local server. |
 
 ---
 
-## 🛠️ Requirements
+## 🎛️ Cut Intensity Presets
 
-1. **Windows 10 / 11**
-2. **Python 3.10+** (if running from source)
-3. **FFmpeg & FFprobe** installed in system `PATH` (or placed in the application directory)
+| Preset | Compactness | Pre-Speech Pad | Post-Speech Pad | Best For |
+| :--- | :---: | :---: | :---: | :--- |
+| **Natural** | `25%` | `+140ms` | `+180ms` | Podcasts, interviews, relaxed storytelling |
+| **Compact** *(Default)* | `50%` | `+80ms` | `+120ms` | YouTube tutorials, devlogs, tight pacing |
+| **Super** | `100%` | `+30ms` | `+50ms` | Rapid-fire shorts, dense technical breakdowns |
 
 ---
 
 ## 📦 Quick Start
 
-### 1. Clone or Download Repository
-```cmd
-git clone https://github.com/vassity/fastcut.git
-cd fastcut
+### Prerequisites
+- **Python 3.10+**
+- **FFmpeg & FFprobe** available on your system `PATH`
+- *(Optional)* **NVIDIA CUDA** for GPU-accelerated Whisper transcription (`scan_semantic` / AI repetition pruning)
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/777Business/FastCut.git
+cd FastCut
 ```
 
 ### 2. Install Dependencies
-```cmd
+```bash
 pip install -r requirements.txt
 ```
 
 ### 3. Launch FastCut
-Double-click `run.bat` or run:
-```cmd
+```bash
 python launch.py
 ```
-*(You can also double-click `FastCut.pyw` to run completely windowless in the background)*.
+On Windows, you can also double-click `run.bat` (or `FastCut.pyw` for windowless launch).
 
 ---
 
-## 🏗️ Building Standalone Executable (.exe)
+## 🎬 NLE Workflows
 
-You can compile FastCut into a single portable Windows executable folder:
+### DaVinci Resolve (`.fcpxml`)
+1. Drop your recording (`.mp4`, `.mov`, `.mkv`, `.webm`, `.wav`, `.mp3`, `.m4a`) into **FastCut**.
+2. Choose **Natural**, **Compact**, or **Super**.
+3. Enable **DaVinci Resolve Timeline `.fcpxml`** and click **EXPORT CLEAN TAKE**.
+4. Click **Open in DaVinci Resolve**, or press `Ctrl + Shift + I` (`File > Import > Timeline...`) and select the `.fcpxml` file.
 
+### Adobe Premiere Pro (`_premiere.xml`)
+1. Enable **Adobe Premiere Pro `.xml`** and click **EXPORT CLEAN TAKE**.
+2. In Premiere Pro, press `Ctrl + I` (`File > Import...`) and select the generated `_premiere.xml` file.
+3. Open the imported sequence — all dialogue clips are sliced and synced with dual audio channels.
+
+### FilmCraft (`.fcproj`)
+1. Enable **FilmCraft Project `.fcproj`** for a native multi-track timeline with anti-crackling crossfades.
+2. Open directly in FilmCraft for further editing and rendering.
+
+---
+
+## 🤖 MCP Server (AI Agents)
+
+FastCut ships with a **Model Context Protocol (MCP)** server (`mcp_server.py`) so AI assistants can inspect, transcribe, and cut recordings programmatically.
+
+Exposed tools:
+- `get_config` / `set_config` — Read and update FastCut configuration
+- `analyze_video` — Detect silence segments and estimate time saved
+- `scan_semantic` — Run Whisper transcription & detect repeated takes / fillers
+- `cut_video` — Export lossless `.mp4` or NLE timelines (`.fcproj`, `.fcpxml`, `.xml`)
+- `detect_editors` / `open_in_editor` — Detect installed NLEs and load timelines
+- `browse_recordings` / `get_presets` / `launch_gui`
+
+Run the MCP server over stdio:
+```bash
+python mcp_server.py
+```
+
+---
+
+## 🏗️ Building from Source (Windows `.exe`)
+
+Package FastCut into a standalone Windows distribution using PyInstaller + Inno Setup:
 ```cmd
 build.bat
 ```
-The output executable will be created in `dist\FastCut\FastCut.exe`.
+Output is generated in `dist\FastCut\FastCut.exe`.
 
 ---
 
-## 🎬 DaVinci Resolve Workflow
+## ☕ Support
 
-1. Drop your recording into **FastCut**.
-2. Select your desired intensity preset (**Compact** recommended).
-3. Click **EXPORT CLEAN TAKE**.
-4. In the success card, click **🎬 Open in DaVinci Resolve** (or reveal the generated `.fcpxml`).
-5. In DaVinci Resolve, press `Ctrl + Shift + I` (or `File > Import > Timeline...`) and select the `.fcpxml` file.
-6. Your timeline opens with all pauses trimmed into clean, editable clips on Track 1!
-
----
-
-## 🎞️ Adobe Premiere Pro Workflow
-
-1. Drop your recording into **FastCut**.
-2. Click **EXPORT CLEAN TAKE** (with *Generate Adobe Premiere Pro Timeline* checked).
-3. In the success card, click **🎞️ Open in Premiere** (or click the path link).
-4. In Premiere Pro, press `Ctrl + I` (`File > Import...`) and select the generated `_premiere.xml` file.
-5. Double-click the imported sequence. Your timeline opens with all sliced dialogue clips perfectly synchronized with dual audio channels!
-
----
-
-## ☕ Support & Donations
-
-If FastCut saves you hours of manual editing, consider buying me a coffee to support future updates:
+If FastCut saves you hours of timeline scrubbing, consider supporting development:
 
 👉 **[buymeacoffee.com/vassity](https://buymeacoffee.com/vassity)**
 
