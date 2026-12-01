@@ -1,0 +1,18 @@
+{
+  "recordings_dir": "",
+  "export_dir": "",
+  "default_intensity": "compact",
+  "export_video": false,
+  "filmcraft_export_timeline": true,
+  "davinci_export_timeline": true,
+  "premiere_export_timeline": false,
+  "video_render_mode": "studio",
+  "auto_load_editor": true,
+  "auto_check_updates": true,
+  "enable_semantic_cut": false,
+  "prune_repetitions": true,
+  "prune_custom_fillers": false,
+  "custom_filler_words": "so, um, uh, like, you know",
+  "prune_bad_words": true,
+  "custom_bad_words": ""
+}

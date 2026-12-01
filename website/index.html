@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastCut Pro — Cut Video Pauses in Seconds ($19 Lifetime)</title>
+  <meta name="description" content="Lossless silence cutter for video and audio. Direct DaVinci Resolve and Premiere Pro XML timeline export in seconds. $19 lifetime license.">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="dark-theme">
+  <!-- Minimal Header -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="#" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="6" cy="6" r="3" stroke="#ff6224"/>
+            <circle cx="6" cy="18" r="3" stroke="#ff6224"/>
+            <line x1="20" y1="4" x2="8.12" y2="15.88" stroke="#ff6224"/>
+            <line x1="14.47" y1="14.48" x2="20" y2="20" stroke="#8b95a5"/>
+            <line x1="8.12" y1="8.12" x2="12" y2="12" stroke="#f1f3f7"/>
+          </svg>
+        </div>
+        <span class="brand-name">FastCut Pro</span>
+        <span class="brand-badge">v1.3.1</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#demo">Preview</a>
+        <a href="#features">Features</a>
+        <a href="#comparison">Comparison</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#download" class="btn-nav-trial">Free Trial</a>
+        <a href="#pricing" class="btn-nav-buy">Buy Lifetime — $19</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-container">
+      <div class="hero-pill">
+        <span>FastCut Pro v1.3.1 · Lossless Video Silence Cutter</span>
+      </div>
+
+      <h1 class="hero-title">
+        Cut video pauses in seconds.<br>
+        Direct timeline export for DaVinci Resolve.
+      </h1>
+
+      <p class="hero-subtitle">
+        Skip slow cloud rendering queues and expensive $197/yr subscriptions. FastCut trims dead air locally using lossless container slicing and delivers ready-to-color timelines directly to DaVinci Resolve and Adobe Premiere Pro.
+      </p>
+
+      <div class="hero-cta-group">
+        <a href="#pricing" class="btn-cta-primary">
+          <span>Get Lifetime Access — $19</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+        <a href="https://github.com/777Business/FastCut-Releases/releases/download/v1.0.1/FastCut_Setup_v1.3.1.exe" class="btn-cta-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span>Download Free Trial (.exe)</span>
+        </a>
+      </div>
+
+      <!-- Trust Specs Bar -->
+      <div class="trust-bar">
+        <span>Direct FCPXML 1.9 Timeline</span>
+        <span class="dot-sep">·</span>
+        <span>Lossless Container Slicing</span>
+        <span class="dot-sep">·</span>
+        <span>100% Offline &amp; Private</span>
+        <span class="dot-sep">·</span>
+        <span>No Subscriptions</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive App Preview & Demo Section -->
+  <section class="demo-section" id="demo">
+    <div class="section-container">
+      <div class="app-window-card">
+        <!-- Window Titlebar -->
+        <div class="app-topbar">
+          <div class="window-controls">
+            <span class="win-dot close"></span>
+            <span class="win-dot min"></span>
+            <span class="win-dot max"></span>
+          </div>
+          <span class="window-file-title">tutorial_screen_take_01.mp4</span>
+          <span class="window-badge-pill">1080p 60fps · DaVinci Resolve Bridge</span>
+        </div>
+
+        <!-- App Stage Inside Mockup -->
+        <div class="app-stage">
+          <!-- Preset Selector Bar -->
+          <div class="preset-selector-row">
+            <span class="preset-lbl">Cut Intensity</span>
+            <div class="preset-chips">
+              <button class="preset-chip" data-preset="natural" id="btnPresetNatural">Natural</button>
+              <button class="preset-chip active" data-preset="compact" id="btnPresetCompact">Compact (Default)</button>
+              <button class="preset-chip" data-preset="super" id="btnPresetSuper">Super</button>
+            </div>
+            <span class="preset-density-tag" id="demoPresetPct">50% Density</span>
+          </div>
+
+          <!-- Dynamic Multi-Track Timeline -->
+          <div class="timeline-box">
+            <div class="timeline-labels">
+              <span>Timeline Preview</span>
+              <div class="timeline-legend">
+                <span class="legend-dot kept-v"></span> V1 Video
+                <span class="legend-dot kept-a"></span> A1 Kept Speech
+                <span class="legend-dot cut-a"></span> Cut Silence
+              </div>
+            </div>
+            <div class="demo-timeline-grid">
+              <div class="demo-track-row">
+                <div class="demo-track-header">
+                  <span class="demo-track-badge">V1</span>
+                </div>
+                <div class="demo-track-lane" id="demoTimelineV1"></div>
+              </div>
+              <div class="demo-track-row">
+                <div class="demo-track-header">
+                  <span class="demo-track-badge">A1</span>
+                </div>
+                <div class="demo-track-lane" id="demoTimelineA1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Formats Grid -->
+          <div class="demo-formats-grid">
+            <!-- Format Card 1: DaVinci Resolve Timeline (Default) -->
+            <div class="demo-format-card active">
+              <div class="demo-card-top">
+                <div class="demo-card-info">
+                  <span class="demo-card-check">✓</span>
+                  <div>
+                    <strong class="demo-card-title">DaVinci Resolve Timeline (.fcpxml)</strong>
+                    <span class="demo-card-sub">Trimmed clips on Track 1, ready for Color &amp; Edit</span>
+                  </div>
+                </div>
+                <span class="demo-badge-nle">DEFAULT</span>
+              </div>
+            </div>
+
+            <!-- Format Card 2: Premiere Pro Sequence -->
+            <div class="demo-format-card">
+              <div class="demo-card-top">
+                <div class="demo-card-info">
+                  <span class="demo-card-check"></span>
+                  <div>
+                    <strong class="demo-card-title">Adobe Premiere Pro (.xml)</strong>
+                    <span class="demo-card-sub">FCP-XML sequence for File &gt; Import</span>
+                  </div>
+                </div>
+                <span class="demo-badge-nle">PREMIERE</span>
+              </div>
+            </div>
+
+            <!-- Format Card 3: Cut Video MP4 -->
+            <div class="demo-format-card">
+              <div class="demo-card-top">
+                <div class="demo-card-info">
+                  <span class="demo-card-check"></span>
+                  <div>
+                    <strong class="demo-card-title">Cut Video File (.mp4)</strong>
+                    <span class="demo-card-sub">Clean standalone MP4 file</span>
+                  </div>
+                </div>
+                <span class="demo-badge-lossless">MP4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-Load Row & Compact Destination -->
+          <div class="demo-footer-strip">
+            <div class="demo-destination-bar">
+              <div class="demo-dest-left">
+                <span class="dest-label">Export Destination:</span>
+                <code class="dest-path">~/Videos/Cut</code>
+              </div>
+              <div class="demo-dest-actions">
+                <span class="demo-dest-btn">Reveal</span>
+                <span class="demo-dest-btn">Change</span>
+              </div>
+            </div>
+
+            <div class="demo-autoload-strip">
+              <div class="demo-autoload-left">
+                <span><strong>Auto-load:</strong> Automatically sends timeline to open editor</span>
+              </div>
+              <span class="demo-editor-active-pill">DaVinci Resolve Ready</span>
+            </div>
+          </div>
+
+          <!-- Stats & Action Bar -->
+          <div class="app-bottom-bar">
+            <div class="stat-items">
+              <div class="stat-unit">
+                <small>Original</small>
+                <strong id="demoOrigDur">14:20</strong>
+              </div>
+              <div class="stat-unit">
+                <small>Pauses Cut</small>
+                <strong class="text-orange" id="demoSilenceCount">38 pauses</strong>
+              </div>
+              <div class="stat-unit">
+                <small>Clean Take</small>
+                <strong class="text-green" id="demoCleanDur">09:44</strong>
+              </div>
+              <div class="stat-unit">
+                <small>Time Saved</small>
+                <strong class="text-muted" id="demoSavedPct">4m 36s (32%)</strong>
+              </div>
+            </div>
+
+            <button class="btn-demo-action" id="btnDemoExport">
+              <span>EXPORT CLEAN TAKE</span>
+              <small>Ctrl+E · Timeline Sliced</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clean Features Grid -->
+  <section class="features-section" id="features">
+    <div class="section-container">
+      <div class="section-heading-compact">
+        <h2>Engineered for Professional Video Workflows</h2>
+        <p>Built for editors who value extreme speed, lossless quality, and local privacy.</p>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-card">
+          <div class="pillar-num">01</div>
+          <h3>Native DaVinci Resolve Timeline Bridge</h3>
+          <p>
+            Generates standard DaVinci Resolve <code>.fcpxml 1.9</code> timelines with pauses cleanly cut on Track 1. Hit Ctrl+Shift+I in Resolve and continue editing immediately with full media handles.
+          </p>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-num">02</div>
+          <h3>Instant Lossless Slicing</h3>
+          <p>
+            Trims hours of footage in seconds flat without re-encoding video tracks. Preserves 100% of your camera sensor's color science, bit rate, and resolution.
+          </p>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-num">03</div>
+          <h3>100% Offline &amp; Private</h3>
+          <p>
+            Runs entirely on your local workstation. Zero footage is uploaded to third-party servers. FastCut works without an internet connection.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Competitor Comparison -->
+  <section class="comparison-section" id="comparison">
+    <div class="section-container">
+      <div class="section-heading-compact">
+        <h2>Built for Speed, Priced Fairly</h2>
+        <p>Other silence tools charge $197 or bill $15/month subscriptions. FastCut provides faster exports for a single $19 lifetime license.</p>
+      </div>
+
+      <div class="compact-table-wrap">
+        <table class="compact-table">
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Price</th>
+              <th>Export Speed</th>
+              <th>NLE Timelines</th>
+              <th>Processing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-highlight">
+              <td><strong>FastCut Pro</strong></td>
+              <td><span class="badge-win">$19 Lifetime</span></td>
+              <td>Instant (1–2 seconds)</td>
+              <td>DaVinci Resolve &amp; Premiere</td>
+              <td>100% Local / Offline</td>
+            </tr>
+            <tr>
+              <td>Recut</td>
+              <td>$99 Lifetime</td>
+              <td>Fast</td>
+              <td>Supported</td>
+              <td>Local</td>
+            </tr>
+            <tr>
+              <td>TimeBolt</td>
+              <td>$197 / $17 mo</td>
+              <td>Fast</td>
+              <td>Plugin Required</td>
+              <td>Local</td>
+            </tr>
+            <tr>
+              <td>Cloud Cutters</td>
+              <td>$180 / yr</td>
+              <td>Slow (Upload required)</td>
+              <td>Limited</td>
+              <td>Cloud Servers</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Single Focused Pricing Section -->
+  <section class="pricing-section" id="pricing">
+    <div class="section-container">
+      <div class="pricing-card-wrap">
+        <div class="pricing-card">
+          <div class="pricing-top">
+            <span class="pricing-badge">Lifetime License · Up to 3 PCs</span>
+            <div class="price-row">
+              <span class="price-strikethrough">$99</span>
+              <span class="price-value">$19</span>
+              <span class="price-label">One-Time Payment</span>
+            </div>
+            <p class="pricing-desc">Pay once, own it forever. Free future updates included.</p>
+          </div>
+
+          <div class="pricing-features">
+            <div class="feature-bullet"><span>✓</span> DaVinci Resolve Timeline (.fcpxml 1.9) with Track 1 cuts</div>
+            <div class="feature-bullet"><span>✓</span> Adobe Premiere Pro Sequence (.xml) export</div>
+            <div class="feature-bullet"><span>✓</span> Lossless MP4 export with zero rendering delay</div>
+            <div class="feature-bullet"><span>✓</span> Frame-accurate Studio Master Quality re-encode option</div>
+            <div class="feature-bullet"><span>✓</span> Auto-load directly into open DaVinci Resolve &amp; Premiere</div>
+            <div class="feature-bullet"><span>✓</span> 3 precision speed presets (Natural, Compact, Super)</div>
+            <div class="feature-bullet"><span>✓</span> 100% offline &amp; private local processing (no cloud)</div>
+            <div class="feature-bullet"><span>✓</span> Unlimited video length &amp; unlimited file sizes</div>
+            <div class="feature-bullet"><span>✓</span> Activates on up to 3 workstations per license</div>
+          </div>
+
+          <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-buy-card">
+            <span>Get Lifetime Access — $19</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+
+          <div class="pricing-reassurance">
+            <span>30-Day Money-Back Guarantee</span>
+            <span>·</span>
+            <span>Lifetime Updates</span>
+            <span>·</span>
+            <span>Windows 10/11</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Free Trial Download Section -->
+  <section class="download-section" id="download">
+    <div class="section-container">
+      <div class="download-box">
+        <div class="download-info">
+          <h3>Test FastCut on Your Own Footage</h3>
+          <p>Download the Windows desktop app. Free trial gives you 5 minutes of speech cutting every 3 days.</p>
+        </div>
+        <div class="download-actions">
+          <a href="https://github.com/777Business/FastCut-Releases/releases/download/v1.0.1/FastCut_Setup_v1.3.1.exe" class="btn-download-installer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            <span>Download Free Trial (.exe)</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clean Essential FAQ -->
+  <section class="faq-section" id="faq">
+    <div class="section-container">
+      <div class="section-heading-compact">
+        <h2>Frequently Asked Questions</h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>Is this really a one-time payment of $19?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>Yes. You pay $19 once and keep FastCut for life on up to 3 workstations. No subscriptions or hidden fees.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>How do I open the sliced timeline in DaVinci Resolve?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>FastCut produces standard FCPXML 1.9 timelines. With DaVinci Resolve open, simply press Ctrl+Shift+I to import the timeline directly onto Track 1 with your source media fully synced.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>How does the free trial work?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>The free trial gives you full access to test FastCut on your footage (up to 5 minutes of clean speech per cut) and automatically refreshes every 3 days. Purchasing the $19 lifetime license unlocks unlimited export duration forever.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            <span>What is your refund policy?</span>
+            <span class="faq-chevron">+</span>
+          </button>
+          <div class="faq-answer">
+            <p>We offer a 30-day 100% money-back guarantee. If FastCut does not save you hours of manual editing, contact us and we will issue a full refund.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <strong>FastCut Pro</strong>
+        <span>·</span>
+        <span>Lossless Silence Cutter</span>
+        <span>·</span>
+        <span>Made by <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer">Vassity</a></span>
+      </div>
+      <div class="footer-links">
+        <a href="#pricing">Lifetime License ($19)</a>
+        <a href="#download">Free Trial</a>
+        <a href="javascript:void(0)" id="btnOpenRecover">Lost Key?</a>
+        <a href="https://github.com/777Business/FastCut-Releases" target="_blank" rel="noopener noreferrer">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Recover License Key Modal -->
+  <div class="modal-backdrop" id="recoverModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#141721; border:1px solid rgba(255,255,255,0.12); border-radius:10px; width:90%; max-width:440px; padding:22px; color:#fff; position:relative;">
+      <button id="btnCloseRecover" style="position:absolute; top:14px; right:14px; background:none; border:none; color:#8b95a5; font-size:18px; cursor:pointer;">&times;</button>
+      <h3 style="margin:0 0 6px 0; font-size:16px; color:#fff;">Recover License Key</h3>
+      <p style="font-size:12px; color:#8b95a5; margin-bottom:16px; line-height:1.4;">Enter the email used when purchasing on Buy Me a Coffee to recover your key.</p>
+      <form id="recoverForm">
+        <input type="email" id="txtRecoverEmail" placeholder="your-email@example.com" required style="width:100%; box-sizing:border-box; background:#090a0e; border:1px solid rgba(255,255,255,0.1); color:#fff; padding:8px 12px; border-radius:6px; font-size:13px; margin-bottom:12px; outline:none;">
+        <button type="submit" id="btnSubmitRecover" style="width:100%; background:#ff6224; color:#fff; border:none; padding:9px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer;">Resend License Key</button>
+      </form>
+      <div id="recoverFeedback" style="display:none; font-size:12px; margin-top:10px; padding:8px; border-radius:4px;"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

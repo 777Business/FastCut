@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastCut Pro — Studio Silence Cutter</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="dark-theme">
+  <!-- Top Application Bar -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="app-icon" title="FastCut Pro">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6" cy="6" r="3" stroke="#ff6224"/>
+          <circle cx="6" cy="18" r="3" stroke="#ff6224"/>
+          <line x1="20" y1="4" x2="8.12" y2="15.88" stroke="#ff6224"/>
+          <line x1="14.47" y1="14.48" x2="20" y2="20" stroke="#8b95a5"/>
+          <line x1="8.12" y1="8.12" x2="12" y2="12" stroke="#f1f3f7"/>
+        </svg>
+      </div>
+      <div class="brand-title-wrap">
+        <span class="app-title">FastCut</span>
+        <span class="badge-pro">PRO</span>
+        <span class="app-version-tag" id="appVersionTag">v1.3.1</span>
+      </div>
+      <button class="btn-license-badge licensed" id="btnLicenseBadge" title="License status">LIFETIME</button>
+    </div>
+
+    <div class="header-right">
+      <button class="win-btn btn-reset-header" id="btnHeaderReset" title="New project (Ctrl+N)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/>
+        </svg>
+      </button>
+      <button class="win-btn btn-settings" id="btnOpenSettings" title="Settings (Ctrl+,)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <div class="window-controls-divider"></div>
+      <button class="win-btn win-min" id="btnWinMin" title="Minimize">
+        <svg width="10" height="2" viewBox="0 0 10 2"><line x1="0" y1="1" x2="10" y2="1" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button class="win-btn win-max" id="btnWinMax" title="Maximize">
+        <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.6" rx="1"/></svg>
+      </button>
+      <button class="win-btn win-close" id="btnWinClose" title="Close">
+        <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="1" x2="9" y2="9" stroke="currentColor" stroke-width="1.6"/><line x1="9" y1="1" x2="1" y2="9" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Update Banner -->
+  <div id="updateBanner" class="update-banner" style="display: none;">
+    <div class="update-banner-left">
+      <span class="update-tag">Update Available</span>
+      <span id="lblUpdateVersion" class="update-ver">FastCut Pro v1.3.1</span>
+    </div>
+    <div class="update-banner-actions">
+      <button class="btn-primary btn-sm" id="btnDownloadUpdate">Download</button>
+      <button id="btnDismissUpdate" class="btn-banner-close">✕</button>
+    </div>
+  </div>
+
+  <main class="utility-container studio-dashboard">
+
+    <!-- 1. HERO MEDIA DECK -->
+    <div class="drop-section" id="dropZone">
+      <!-- Empty State -->
+      <div class="empty-state-horizontal" id="emptyState">
+        <div class="drop-icon-bay">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m-4-4 4-4 4 4"/>
+          </svg>
+        </div>
+        <div class="drop-info-col">
+          <h2 class="drop-title">Drop video or audio file here</h2>
+          <p class="drop-subtitle">High-speed pause detection · Lossless DaVinci Resolve timeline export</p>
+          <div class="supported-formats-line">
+            <span>MP4</span> · <span>MOV</span> · <span>MKV</span> · <span>WebM</span> · <span>WAV</span> · <span>MP3</span> · <span>M4A</span>
+          </div>
+        </div>
+        <div class="drop-actions-col">
+          <button class="btn-hero-browse" id="btnBrowse">
+            <div class="btn-browse-main">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Browse Media</span>
+            </div>
+            <span class="kbd-badge">Ctrl+O</span>
+          </button>
+          <button class="btn-hero-paste" id="btnPastePath" title="Paste file path from clipboard">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            </svg>
+            <span>Paste Path</span>
+          </button>
+        </div>
+        <input type="file" id="fileInput" accept="video/*,audio/*,.mp4,.mov,.mkv,.webm,.wav,.mp3,.m4a,.flac" style="display: none;">
+      </div>
+
+      <!-- Loaded File State -->
+      <div class="file-loaded-card" id="fileLoadedCard" style="display: none;">
+        <div class="file-card-top">
+          <div class="file-badge-group">
+            <span class="media-type-badge" id="lblStreamInfo">1080p 60fps</span>
+            <span class="file-title-text" id="lblFileName">recording.mp4</span>
+          </div>
+          <button class="btn-clear-file" id="btnClearFile" title="Load different file">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
+            Change File
+          </button>
+        </div>
+
+        <div class="file-card-stats-grid">
+          <div class="stat-pill">
+            <span class="stat-pill-label">Original Length</span>
+            <strong class="stat-pill-val" id="lblOriginalDur">0:00</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill-label">Pauses Trimmed</span>
+            <strong class="stat-pill-val stat-val-amber" id="lblSilenceCount">0 cuts</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill-label">Clean Duration</span>
+            <strong class="stat-pill-val stat-val-green" id="lblCleanDur">0:00</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill-label">Dead-Air Cut</span>
+            <strong class="stat-pill-val stat-val-muted" id="lblTimeSaved">0s (0%)</strong>
+          </div>
+          <div class="stat-pill" id="statPillAi" style="display: none;">
+            <span class="stat-pill-label">AI Words Cut</span>
+            <strong class="stat-pill-val stat-val-purple" id="lblSemanticStatVal">0 cuts (0s)</strong>
+          </div>
+        </div>
+
+        <!-- Timeline Map -->
+        <div class="strip-wrapper">
+          <div class="strip-header">
+            <div class="strip-header-title">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 5px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              <span>Timeline Preview</span>
+            </div>
+            <div class="strip-legend">
+              <span class="legend-item"><span class="dot-green"></span> Kept Take</span>
+              <span class="legend-item"><span class="dot-orange"></span> Cut Silence</span>
+              <span class="legend-item" id="legendSemantic" style="display: none;"><span class="dot-purple"></span> AI Cut (Repetition/Word)</span>
+            </div>
+          </div>
+
+          <div class="timeline-container">
+            <div class="timeline-track-header">
+              <span class="track-tag">V1 / A1</span>
+            </div>
+            <div class="cut-strip-track" id="timelineLanes" title="Visual timeline of clean takes vs trimmed silence">
+              <div class="cut-strip-lane video-lane" id="videoLane" title="Video Track"></div>
+              <div class="cut-strip-lane audio-lane" id="audioLane" title="Audio Track"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. TWO-COLUMN DASHBOARD GRID -->
+    <div class="dashboard-grid">
+      <!-- LEFT COLUMN -->
+      <div class="grid-col-left">
+        <!-- CUT INTENSITY -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <span class="panel-card-title">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              Cut Intensity
+            </span>
+            <span class="intensity-pct" id="intensityPct">58%</span>
+          </div>
+          <div class="segmented-control">
+            <button class="segment-btn" data-preset="natural" id="btnNatural">
+              <span class="seg-text">Natural</span>
+            </button>
+            <button class="segment-btn active" data-preset="compact" id="btnCompact">
+              <span class="seg-text">Compact</span>
+            </button>
+            <button class="segment-btn" data-preset="super" id="btnSuper">
+              <span class="seg-text">Super</span>
+            </button>
+          </div>
+          <p class="preset-description" id="presetDesc">Crisp tutorial pace, tight pauses (+80ms / +120ms padding)</p>
+        </div>
+
+        <!-- COMPACT EXPORT DESTINATION -->
+        <div class="panel-card panel-card-dest">
+          <div class="panel-card-header">
+            <span class="panel-card-title">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              Export Destination
+            </span>
+            <div class="dest-actions-group">
+              <button class="btn-dest-pill" id="btnOpenDestFolder" title="Open destination folder in Explorer">Reveal</button>
+              <button class="btn-dest-pill btn-dest-change" id="btnChangeExportDir" title="Select custom export folder">Change</button>
+            </div>
+          </div>
+          <div class="destination-box" id="exportDestBox" title="Click to choose export destination folder">
+            <svg class="dest-folder-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            <span class="dest-warn-icon" id="destIcon" style="display: none;"></span>
+            <span class="destination-text" id="lblExportDir">~/Videos/Cut</span>
+          </div>
+        </div>
+
+        <!-- AI SPEECH PRUNER & REPETITION CUTTER -->
+        <div class="panel-card panel-card-semantic" id="cardSemantic">
+          <div class="panel-card-header">
+            <label class="semantic-header-toggle" id="lblSemanticCheckToggle">
+              <input type="checkbox" id="chkSemanticCut">
+              <span class="custom-chk-box"></span>
+              <span class="panel-card-title">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                AI Repetitions &amp; Bad Words
+              </span>
+            </label>
+            <span class="badge-ai-pruner" id="badgeAiPruner">AI Speech</span>
+          </div>
+
+          <div class="semantic-options-drawer" id="semanticOptionsDrawer" style="display: none;">
+            <p class="semantic-drawer-desc">Finds stumbles, repeated takes, custom filler words ('so', 'um'), and profanities.</p>
+
+            <div class="semantic-subtoggles">
+              <label class="subtoggle-item">
+                <input type="checkbox" id="chkPruneReps" checked>
+                <span class="custom-chk-box"></span>
+                <span>Repeated Takes &amp; Stumbles</span>
+              </label>
+              <label class="subtoggle-item">
+                <input type="checkbox" id="chkPruneBadWords" checked>
+                <span class="custom-chk-box"></span>
+                <span>Bad Words / Profanity</span>
+              </label>
+            </div>
+
+            <div class="semantic-fillers-box">
+              <div class="semantic-fillers-header">
+                <label class="subtoggle-item">
+                  <input type="checkbox" id="chkPruneFillers" checked>
+                  <span class="custom-chk-box"></span>
+                  <span><strong>Custom Repetitions &amp; Words to Cut:</strong></span>
+                </label>
+              </div>
+              <input type="text" id="txtCustomFillers" class="semantic-input" value="so, um, uh, like, you know" placeholder="so, um, uh, like, you know">
+              <span class="semantic-input-hint">Specify words you personally tend to repeat (e.g. <code>so</code>). Comma-separated.</span>
+            </div>
+
+            <div class="semantic-actions-row">
+              <button class="btn-semantic-review" id="btnOpenSemanticModal" title="Review all detected repetitions and words">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <span>Find &amp; Review Repetitions</span>
+                <span class="badge-rep-count" id="lblSemanticFoundBadge" style="display: none;">0</span>
+              </button>
+              <span class="semantic-status-text" id="lblSemanticStatusText">Ready to scan</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="grid-col-right">
+        <div class="panel-card export-formats-panel">
+          <div class="panel-card-header">
+            <span class="panel-card-title">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              Export Formats
+            </span>
+            <span class="formats-count-badge" id="lblSelectedFormatsCount">1 selected</span>
+          </div>
+
+          <div class="feature-toggles-grid">
+            <!-- 0. FilmCraft Project (Studio Primary) -->
+            <label class="feature-card is-active" id="cardFilmcraft">
+              <input type="checkbox" id="chkFilmcraft" checked>
+              <div class="feature-card-content">
+                <span class="feature-card-title">FilmCraft Project <span class="format-ext">.fcproj</span> <span class="badge-rec">Studio</span></span>
+                <span class="feature-card-desc">Native multi-track timeline with 33ms anti-crackling crossfades</span>
+              </div>
+              <span class="toggle-indicator"></span>
+            </label>
+
+            <!-- 1. DaVinci Resolve Timeline -->
+            <label class="feature-card is-active" id="cardDavinci">
+              <input type="checkbox" id="chkAutoCuts" checked>
+              <div class="feature-card-content">
+                <span class="feature-card-title">DaVinci Resolve Timeline <span class="format-ext">.fcpxml</span></span>
+                <span class="feature-card-desc">Clean Track 1 sliced timeline, ready for Color &amp; Edit</span>
+              </div>
+              <span class="toggle-indicator"></span>
+            </label>
+
+            <!-- 2. Adobe Premiere Pro Sequence -->
+            <label class="feature-card" id="cardPremiere">
+              <input type="checkbox" id="chkPremiereXml">
+              <div class="feature-card-content">
+                <span class="feature-card-title">Adobe Premiere Pro <span class="format-ext">.xml</span></span>
+                <span class="feature-card-desc">FCP-XML sequence for File &gt; Import</span>
+              </div>
+              <span class="toggle-indicator"></span>
+            </label>
+
+            <!-- 3. Cut Video File mp4 -->
+            <div class="feature-card-wrapper" id="cardVideoWrapper">
+              <label class="feature-card" id="cardVideo">
+                <input type="checkbox" id="chkExportVideo">
+                <div class="feature-card-content">
+                  <span class="feature-card-title">Cut Video File <span class="format-ext">.mp4</span></span>
+                  <span class="feature-card-desc" id="lblVideoExportDesc">Slices dead air into a clean standalone MP4</span>
+                </div>
+                <span class="toggle-indicator"></span>
+              </label>
+
+              <!-- Video Render Mode Selector (When MP4 is checked) -->
+              <div class="video-quality-container" id="videoQualityContainer" style="display: none;">
+                <div class="video-quality-header">
+                  <span class="video-quality-title">Render Mode</span>
+                  <div class="quality-pills">
+                    <button type="button" class="quality-pill active" id="btnQualityStudio" data-mode="studio">
+                      <span>Studio Master Quality</span>
+                    </button>
+                    <button type="button" class="quality-pill" id="btnQualityStream" data-mode="stream">
+                      <span>Stream Copy (Fast)</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="quality-advisory-box" id="qualityAdvisoryBox">
+                  <div class="advisory-text" id="qualityAdvisoryText">
+                    <strong>Studio Master:</strong> Frame-accurate cuts with pristine full-resolution motion.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-Load Row -->
+          <div class="auto-load-row">
+            <label class="auto-load-checkbox-label">
+              <input type="checkbox" id="chkAutoLoadEditor" checked>
+              <span class="custom-chk-box"></span>
+              <div class="auto-load-label-text">
+                <span><strong>Auto-load into open editor</strong> · sends timeline to Resolve / Premiere</span>
+              </div>
+            </label>
+            <span id="badgeEditorStatus" class="editor-status-badge">
+              <span class="editor-dot"></span>
+              <span id="badgeEditorText">Editor sync active</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. BOTTOM TRANSPORT DOCK -->
+    <div class="bottom-command-dock">
+      <div class="dock-status-area">
+        <div class="status-indicator-dot" id="statusDot"></div>
+        <span id="statusText" class="dock-status-text">Drop a video or audio file to start</span>
+      </div>
+
+      <!-- Embedded Progress Bar -->
+      <div class="dock-progress-area" id="progressContainer" style="display: none;">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progressBarFill" style="width: 0%;"></div>
+        </div>
+        <div class="progress-meta">
+          <span class="progress-msg" id="progressMsg">Processing...</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+      </div>
+
+      <div class="dock-actions-area">
+        <button class="btn-main-export" id="btnMainExport" disabled>
+          <span class="btn-export-content">
+            <svg class="btn-export-icon" id="btnExportSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="6" cy="6" r="3"/>
+              <circle cx="6" cy="18" r="3"/>
+              <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+              <line x1="14.47" y1="14.48" x2="20"/>
+              <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+            </svg>
+            <span class="btn-export-label" id="btnExportLabel">EXPORT CLEAN TAKE</span>
+          </span>
+          <span class="btn-shortcut-hint" id="btnExportShortcut">Ctrl+E</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div class="success-card" id="successCard" style="display: none;">
+      <div class="success-header">
+        <div class="success-icon-badge">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="success-title-group">
+          <strong class="success-headline">Export Finished</strong>
+          <span class="success-subline">Lossless take cut with zero re-encoding artifacts</span>
+        </div>
+      </div>
+      <p id="successDetails" class="success-details-txt">Timeline generated in seconds.</p>
+      <div class="success-actions">
+        <button class="btn-tiny btn-filmcraft" id="btnLaunchFilmcraft" style="display: none;">🎬 Open in FilmCraft</button>
+        <button class="btn-tiny btn-resolve" id="btnLaunchDaVinci" style="display: none;">Open in DaVinci</button>
+        <button class="btn-tiny btn-premiere" id="btnLaunchPremiere" style="display: none;">Open in Premiere</button>
+        <button class="btn-tiny btn-folder" id="btnOpenFolder">Reveal Files</button>
+        <button class="btn-tiny btn-reset-project" id="btnStartNewCut" title="Start new project">New Cut</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Repetitions & Custom Words Review Modal -->
+  <div class="modal-overlay" id="semanticModal" style="display: none;">
+    <div class="modal-card semantic-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap text-purple">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          <h3>Detected Repetitions &amp; Word Cuts</h3>
+        </div>
+        <button class="modal-close" id="btnCloseSemanticModal">✕</button>
+      </div>
+
+      <div class="modal-body semantic-modal-body">
+        <div class="semantic-filter-bar">
+          <div class="semantic-filter-pills">
+            <button class="filter-pill active" data-filter="all" id="btnFilterAll">All (<span id="lblFilterCountAll">0</span>)</button>
+            <button class="filter-pill" data-filter="repetition" id="btnFilterReps">Repetitions (<span id="lblFilterCountReps">0</span>)</button>
+            <button class="filter-pill" data-filter="filler" id="btnFilterFillers">Fillers &amp; "So" (<span id="lblFilterCountFillers">0</span>)</button>
+            <button class="filter-pill" data-filter="badword" id="btnFilterBadWords">Bad Words (<span id="lblFilterCountBadWords">0</span>)</button>
+          </div>
+          <div class="semantic-batch-actions">
+            <button class="btn-tiny" id="btnSelectAllSemantic">Select All</button>
+            <button class="btn-tiny" id="btnDeselectAllSemantic">Deselect All</button>
+          </div>
+        </div>
+
+        <div class="semantic-list-container" id="semanticListContainer">
+          <!-- Populated dynamically with detected items -->
+          <div class="semantic-empty-state" id="semanticEmptyState">
+            <p>Scanning speech audio for repeated takes, stumbles, and words...</p>
+          </div>
+        </div>
+
+        <div class="semantic-modal-footer">
+          <div class="semantic-selection-summary" id="lblSemanticSelectionSummary">
+            0 items selected · 0.0s will be excised
+          </div>
+          <div class="modal-actions-right">
+            <button class="btn-secondary" id="btnCancelSemanticModal">Cancel</button>
+            <button class="btn-primary btn-purple" id="btnApplySemanticCuts">Apply Cuts to Timeline</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6224" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <h3>Settings</h3>
+        </div>
+        <button class="modal-close" id="btnCloseSettings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group">
+          <label class="settings-label">Default Export Directory</label>
+          <div class="settings-input-row">
+            <input type="text" id="txtExportDir" placeholder="~/Videos/Cut" class="settings-input">
+            <button class="btn-secondary" id="btnBrowseExportDir">Browse</button>
+            <button class="btn-secondary" id="btnClearExportDir" title="Reset">Clear</button>
+          </div>
+          <small class="settings-desc">Location where cut timelines and video takes are saved.</small>
+        </div>
+
+        <div class="settings-group">
+          <label class="settings-label">Automatic Updates</label>
+          <div class="settings-toggle-box">
+            <label class="settings-checkbox-wrap">
+              <input type="checkbox" id="chkAutoUpdates" checked>
+              <span>Check for releases on app launch</span>
+            </label>
+            <button class="btn-secondary btn-sm" id="btnManualCheckUpdate">Check Now</button>
+          </div>
+          <small id="lblUpdateCheckFeedback" class="settings-desc">Current version: v1.3.1</small>
+        </div>
+
+        <div class="settings-license-box">
+          <div>
+            <strong>License:</strong> <span id="lblSettingsLicStatus">Lifetime Activated</span>
+          </div>
+          <button class="btn-secondary btn-sm" id="btnOpenLicenseFromSettings">Manage License</button>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btnCancelSettings">Close</button>
+          <button class="btn-primary" id="btnSaveSettings">Save Preferences</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- License Manager Modal -->
+  <div class="modal-overlay" id="licenseModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6224" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <h3>License Manager</h3>
+        </div>
+        <button class="modal-close" id="btnCloseLicense">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="licenseStatusBox" class="license-status-box">
+          <div class="license-status-header">
+            <strong id="lblLicenseStatusTitle" class="license-status-title">FastCut Pro Lifetime</strong>
+            <span id="lblLicenseHwid" class="license-hwid">ID: ****</span>
+          </div>
+          <p id="lblLicenseDesc" class="license-desc">Active license unlocks unlimited duration cutting and multi-editor exports.</p>
+        </div>
+
+        <div class="settings-group">
+          <label class="settings-label">License Key</label>
+          <div class="settings-input-row">
+            <input type="text" id="txtLicenseKey" placeholder="Paste your FastCut Pro key" class="settings-input font-mono">
+            <button class="btn-primary" id="btnActivateLicense">Activate</button>
+          </div>
+          <div id="licenseFeedback" class="license-feedback-msg" style="display: none;"></div>
+        </div>
+
+        <div class="license-modal-footer">
+          <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-coffee-link" id="btnBuyLicenseLink">Buy Lifetime License ($19)</a>
+          <div class="modal-actions-right">
+            <button class="btn-secondary text-danger" id="btnDeactivateLicense" style="display: none;">Deactivate</button>
+            <button class="btn-secondary" id="btnCloseLicenseBtn">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly Trial Modal -->
+  <div class="modal-overlay" id="trialModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap text-orange">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6224" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <h3>Weekly Trial Limit Reached</h3>
+        </div>
+        <button class="modal-close" id="btnCloseTrialModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="trial-cooldown-box">
+          <p class="trial-cooldown-headline">You have used your 5-minute free trial for this week.</p>
+          <p id="lblTrialModalDesc" class="trial-cooldown-desc">Trial resets in <strong id="lblTrialCooldownTime">6d 23h</strong>.</p>
+        </div>
+        <p class="trial-upgrade-pitch">
+          Upgrade to <strong>FastCut Pro Lifetime ($19)</strong> for unlimited duration and 3 workstation activations.
+        </p>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btnCloseTrialBtn">Close</button>
+          <a href="https://buymeacoffee.com/vassity" target="_blank" rel="noopener noreferrer" class="btn-primary">Get Lifetime License ($19)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor Auto-Load Sync Modal -->
+  <div class="modal-overlay editor-sync-overlay" id="editorSyncModal" style="display: none;">
+    <div class="modal-card editor-sync-card">
+      <div class="sync-icon-container" id="syncIconContainer">
+        <div class="sync-spinner" id="syncSpinner"></div>
+        <div class="sync-success-check" id="syncSuccessCheck" style="display: none;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+      </div>
+      <h3 class="sync-title" id="syncTitle">Syncing with DaVinci Resolve...</h3>
+      <p class="sync-subtitle" id="syncSubtitle">Loading clean timeline directly into your open project</p>
+      <div class="sync-progress-track">
+        <div class="sync-progress-bar" id="syncProgressBar"></div>
+      </div>
+      <div class="sync-badge-row">
+        <span class="sync-badge" id="syncBadge">Direct Studio Bridge</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Hub -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
